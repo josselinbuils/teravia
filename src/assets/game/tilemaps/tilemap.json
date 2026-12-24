@@ -183,6 +183,18 @@
                  "width":106,
                  "x":3392,
                  "y":640
+                }, 
+                {
+                 "gid":23,
+                 "height":87,
+                 "id":36,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":86,
+                 "x":5312,
+                 "y":512
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -202,7 +214,7 @@
          "x":0,
          "y":0
         }],
- "nextobjectid":36,
+ "nextobjectid":37,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tileheight":128,

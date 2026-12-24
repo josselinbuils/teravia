@@ -2,6 +2,14 @@
 
 Teravia is a small HTML5 game based on Phaser CE engine.
 
-[Play](https://josselinbuils.me/teravia)
+[Play](https://josselinbuils.dev/teravia)
+
+Kill all the cats to open the way out, at the far right of the level.
+
+- Left / Right: run
+- Up: jump, twice to jump higher
+- Space: sword, breaks crates too
+- F: full screen
+- Enter: start, try again
 
 ![Preview](https://raw.githubusercontent.com/josselinbuils/teravia/master/teravia.jpg)

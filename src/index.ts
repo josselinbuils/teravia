@@ -1,30 +1,41 @@
 import 'pixi';
 import 'p2';
 import * as Phaser from 'phaser-ce';
+import * as _ from 'underscore';
 
 import { Cat } from './cat';
 import { Knight } from './knight';
 import { Level1 } from './level1';
+import { Panel } from './panel';
 import { Player } from './player';
 import { Enemy } from './enemy';
 
 const WIDTH = 1365;
 const HEIGHT = 768;
 const TILE_BIAS = 32;
+const CRATE_REACH = 110;
 
 class Teravia {
+    private closePanel: () => void = _.noop;
     private cursors: Phaser.CursorKeys;
     private enemies: Phaser.Group;
     private game: Phaser.Game;
+    private introShown = false;
     private level: Level1;
+    private objective: Phaser.Text;
     private player: Player;
+    private startTime: number;
 
     constructor() {
         this.game = new Phaser.Game(WIDTH, HEIGHT, Phaser.AUTO, 'content', this);
     }
 
     preload(): void {
-        this.game.time.advancedTiming = true;
+        // Already loaded when the level restarts
+        if (this.game.cache.checkImageKey('background')) {
+            return;
+        }
+
         Cat.loadAssets(this.game);
         Level1.loadAssets(this.game);
         Knight.loadAssets(this.game);
@@ -43,15 +54,17 @@ class Teravia {
         this.enemies = this.game.add.group();
 
         for (let i = 0; i < 4; i++) {
-            this.enemies.add(<Enemy> new Cat(this.game, 400 + (i * 750), HEIGHT - 205, i % 2 === 0 ? 1 : -1));
+            this.enemies.add(<Enemy> new Cat(this.game, 400 + (i * 750), HEIGHT - 220, i % 2 === 0 ? 1 : -1));
         }
 
         this.enemies.add(<Enemy> new Cat(this.game, 415, HEIGHT - 480, 1));
-        this.enemies.add(<Enemy> new Cat(this.game, 4680, HEIGHT - 205, 1));
+        this.enemies.add(<Enemy> new Cat(this.game, 1540, HEIGHT - 735, -1));
+        this.enemies.add(<Enemy> new Cat(this.game, 4680, HEIGHT - 220, 1));
 
         // Must be added after enemies
-        this.player = new Knight(this.game, 30, HEIGHT / 2);
+        this.player = new Knight(this.game, 30, HEIGHT - 226);
         Cat.setPlayer(this.player);
+        this.player.events.onKilled.addOnce(this.lose, this);
 
         this.game.camera.follow(this.player);
 
@@ -77,14 +90,45 @@ class Teravia {
 
         let spaceKey = this.game.input.keyboard.addKey(Phaser.Keyboard.SPACEBAR);
         spaceKey.onDown.add(() => {
-            if (this.player.attack()) {
+            if (!this.game.paused && this.player.attack()) {
                 this.enemies.forEach(function (enemy) {
                     if (enemy.alive && this.player.canHurt(enemy)) {
                         enemy.hurt();
                     }
                 }, this);
+                this.level.crates.forEachAlive(crate => {
+                    if (this.player.canHurt(crate, CRATE_REACH)) {
+                        this.level.breakCrate(crate);
+                    }
+                }, this);
+                this.updateObjective();
             }
         }, this);
+
+        let enterKey = this.game.input.keyboard.addKey(Phaser.Keyboard.ENTER);
+        enterKey.onDown.add(() => this.closePanel(), this);
+        this.game.input.onDown.add(() => this.closePanel(), this);
+
+        this.objective = this.game.add.text(190, 11, '', {
+            fill: '#fff',
+            font: 'bold 22px Arial',
+            stroke: '#1a1d1e',
+            strokeThickness: 5
+        });
+        this.objective.fixedToCamera = true;
+        this.updateObjective();
+
+        this.startTime = this.game.time.events.ms;
+
+        if (!this.introShown) {
+            this.introShown = true;
+            this.showPanel('Teravia', [
+                'Kill all the cats to open the way out, at the far right.',
+                'Left / Right: run      Up: jump, twice to jump higher',
+                'Space: sword, breaks crates too      F: full screen',
+                'Press Enter or click to start'
+            ]);
+        }
     }
 
     update(): void {
@@ -93,6 +137,7 @@ class Teravia {
 
         this.game.physics.arcade.collide(this.player, this.level.ground);
         this.game.physics.arcade.collide(this.enemies, this.level.ground);
+        this.game.physics.arcade.collide([this.player, this.enemies], this.level.crates);
 
         if (this.player.alive) {
             this.enemies.forEach(enemy => enemy.alive && this.game.physics.arcade.collide(this.player, enemy), this);
@@ -119,14 +164,26 @@ class Teravia {
             if (!move) {
                 player.idle();
             }
+
+            if (player.body.x >= this.game.world.width) {
+                this.win();
+            }
         }
     }
 
-    render(): void {
-        this.game.debug.text(this.game.time.fps.toString() || '--', this.game.width - 30, 20, '#2b5158');
-        // this.game.debug.bodyInfo(this.player, 32, 32);
-        // this.game.debug.body(this.player);
-        // this.game.debug.body(<Phaser.Sprite> this.enemies.getAt(0));
+    shutdown(): void {
+        this.game.sound.removeAll();
+    }
+
+    private getCatsLeft(): number {
+        return this.enemies.filter(enemy => enemy.alive).total;
+    }
+
+    private lose(): void {
+        this.showPanel('You died', [
+            `Cats left: ${this.getCatsLeft()}`,
+            'Press Enter or click to try again'
+        ], () => this.game.state.restart());
     }
 
     private setMaxDimensions() {
@@ -136,6 +193,39 @@ class Teravia {
         const maxWidth = Math.min(scaleToWidth ? window.innerWidth : window.innerHeight * gameRatio, WIDTH);
         const maxHeight = Math.min(scaleToWidth ? window.innerWidth / gameRatio : window.innerHeight, HEIGHT);
         this.game.scale.setMinMax(0, 0, maxWidth, maxHeight);
+    }
+
+    private showPanel(title: string, lines: string[], onClose: () => void = _.noop): void {
+        const panel = new Panel(this.game, title, lines);
+        this.game.paused = true;
+
+        this.closePanel = () => {
+            this.closePanel = _.noop;
+            panel.destroy();
+            this.game.paused = false;
+            // Browsers keep the sound off until a key or a click, resumeWebAudio is an unknown property
+            (<any> this.game.sound).resumeWebAudio();
+            onClose();
+        };
+    }
+
+    private updateObjective(): void {
+        const catsLeft = this.getCatsLeft();
+
+        this.objective.text = catsLeft > 0
+            ? `Kill the cats to open the way out: ${catsLeft} left`
+            : 'The way out is open, at the far right!';
+
+        this.game.physics.arcade.checkCollision.right = catsLeft > 0;
+    }
+
+    private win(): void {
+        const seconds = Math.round((this.game.time.events.ms - this.startTime) / 1000);
+
+        this.showPanel('Level complete!', [
+            `All the cats are dead and you got out in ${seconds} seconds.`,
+            'Press Enter or click to play again'
+        ], () => this.game.state.restart());
     }
 }
 

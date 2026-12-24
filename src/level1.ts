@@ -6,7 +6,10 @@ const WIDTH = 1365;
 const HEIGHT = 768;
 
 class Level1 {
+    crates: Phaser.Group;
     ground: Phaser.TilemapLayer;
+
+    private crateDebris: Phaser.Particles.Arcade.Emitter;
 
     static loadAssets(game: Phaser.Game) {
         game.load.audio('music', 'assets/audio/levels/level1.mp3');
@@ -62,7 +65,12 @@ class Level1 {
         map.createFromObjects('background', 25, 'Bush (2)');
         map.createFromObjects('background', 26, 'TombStone (1)');
         map.createFromObjects('background', 27, 'TombStone (2)');
-        map.createFromObjects('background', 28, 'DeadBush');
+        map.createFromObjects('background', 29, 'DeadBush');
+
+        this.crates = game.add.physicsGroup();
+        map.createFromObjects('background', 28, 'Crate', undefined, true, false, this.crates);
+        this.crates.setAll('body.immovable', true);
+        this.crates.setAll('body.moves', false);
 
         this.ground = map.createLayer('ground');
         this.ground.resizeWorld();
@@ -74,6 +82,17 @@ class Level1 {
 
         let deco = map.createLayer('deco');
         deco.alpha = 0.5;
+
+        this.crateDebris = game.add.emitter(0, 0, 20);
+        this.crateDebris.makeParticles('Crate');
+        this.crateDebris.setScale(0.15, 0.35, 0.15, 0.35);
+        this.crateDebris.setYSpeed(-700, -100);
+    }
+
+    breakCrate(crate: Phaser.Sprite): void {
+        this.crateDebris.position.set(crate.centerX, crate.centerY);
+        this.crateDebris.explode(1000, 10);
+        crate.kill();
     }
 }
 

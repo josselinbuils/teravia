@@ -22,7 +22,7 @@ class Enemy extends Phaser.Sprite {
     private life: number;
     private playerDetected: boolean;
     private texturePrefix: string;
-    private visibleTimeout: number;
+    private visibleTimeout: Phaser.TimerEvent;
     private xMin: number;
     private xMax: number;
 
@@ -94,6 +94,7 @@ class Enemy extends Phaser.Sprite {
 
     kill(): Phaser.Sprite {
         this.alive = false;
+        this.game.time.events.remove(this.visibleTimeout);
         this.setAnimation('dead');
         this.sounds.die.play();
         this.body.velocity.x = 0;
@@ -140,18 +141,18 @@ class Enemy extends Phaser.Sprite {
             }
 
             if (this.visibleTimeout) {
-                clearTimeout(this.visibleTimeout);
+                this.game.time.events.remove(this.visibleTimeout);
                 this.visibleTimeout = null;
             }
 
         } else if (this.playerDetected) {
             if (!this.visibleTimeout) {
-                this.visibleTimeout = setTimeout(() => {
+                this.visibleTimeout = this.game.time.events.add(INVINCIBLE_DURATION, () => {
                     this.body.velocity.x = this.scale.x * VELOCITY;
                     this.setAnimation('walk');
                     this.playerDetected = false;
                     this.visibleTimeout = null;
-                }, INVINCIBLE_DURATION, this);
+                }, this);
             }
         }
 

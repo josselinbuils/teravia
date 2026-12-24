@@ -66,7 +66,10 @@ class Player extends Phaser.Sprite {
         this.hurt = _.throttle(this.hurt, 500);
 
         let deadAnim = this.animations.add('dead', null, DEFAULT_ANIMATION_FRAMERATE);
-        deadAnim.onComplete.add(() => this.body = null, this);
+        deadAnim.onComplete.add(() => {
+            this.body = null;
+            this.events.onKilled.dispatch(this);
+        }, this);
 
         this.animations.add('idle', null, DEFAULT_ANIMATION_FRAMERATE, true);
         this.animations.add('jump', null, DEFAULT_ANIMATION_FRAMERATE);
@@ -76,7 +79,7 @@ class Player extends Phaser.Sprite {
     }
 
     attack(): boolean {
-        if (!this.isJumping()) {
+        if (this.alive && !this.isJumping()) {
             this.setAnimation('attack', true);
             this.sounds.attack.play();
             this.body.acceleration.x = 0;
@@ -86,9 +89,10 @@ class Player extends Phaser.Sprite {
         return false;
     }
 
-    canHurt(enemy: Phaser.Sprite): boolean {
-        let distance = this.game.physics.arcade.distanceBetween(this, enemy);
-        return distance < 80 && ((enemy.x < this.x && this.scale.x < 0) || (enemy.x > this.x && this.scale.x > 0));
+    canHurt(target: Phaser.Sprite, reach = 80): boolean {
+        let distance = this.game.physics.arcade.distanceBetween(this, target, false, true);
+        return distance < reach &&
+            ((target.centerX < this.x && this.scale.x < 0) || (target.centerX > this.x && this.scale.x > 0));
     }
 
     hurt(): void {
