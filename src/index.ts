@@ -6,9 +6,10 @@ import * as _ from 'underscore';
 import { Cat } from './cat';
 import { Knight } from './knight';
 import { Level1 } from './level1';
-import { Panel } from './panel';
 import { Player } from './player';
 import { Enemy } from './enemy';
+import { FONT, loadFont } from './text';
+import { TitleScreen } from './titleScreen';
 
 const WIDTH = 1365;
 const HEIGHT = 768;
@@ -16,13 +17,13 @@ const TILE_BIAS = 32;
 const CRATE_REACH = 110;
 
 class Teravia {
-    private closePanel: () => void = _.noop;
+    private closeTitleScreen: () => void = _.noop;
     private cursors: Phaser.CursorKeys;
     private enemies: Phaser.Group;
     private game: Phaser.Game;
     private introShown = false;
     private level: Level1;
-    private objective: Phaser.Text;
+    private objective: { icon: Phaser.Sprite, text: Phaser.Text };
     private player: Player;
     private startTime: number;
 
@@ -39,6 +40,7 @@ class Teravia {
         Cat.loadAssets(this.game);
         Level1.loadAssets(this.game);
         Knight.loadAssets(this.game);
+        TitleScreen.loadAssets(this.game);
     }
 
     create(): void {
@@ -106,27 +108,28 @@ class Teravia {
         }, this);
 
         let enterKey = this.game.input.keyboard.addKey(Phaser.Keyboard.ENTER);
-        enterKey.onDown.add(() => this.closePanel(), this);
-        this.game.input.onDown.add(() => this.closePanel(), this);
+        enterKey.onDown.add(() => this.closeTitleScreen(), this);
+        this.game.input.onDown.add(() => this.closeTitleScreen(), this);
 
-        this.objective = this.game.add.text(190, 11, '', {
-            fill: '#fff',
-            font: 'bold 22px Arial',
-            stroke: '#1a1d1e',
-            strokeThickness: 5
-        });
-        this.objective.fixedToCamera = true;
+        this.objective = {
+            icon: this.game.add.sprite(212, 4, 'cat-walk'),
+            text: this.game.add.text(190, 8, '', { fill: '#f3e6c8', font: `30px ${FONT}` })
+        };
+        this.objective.icon.scale.set(0.45);
+        this.objective.icon.fixedToCamera = true;
+        this.objective.text.fixedToCamera = true;
         this.updateObjective();
 
         this.startTime = this.game.time.events.ms;
 
         if (!this.introShown) {
             this.introShown = true;
-            this.showPanel('Teravia', [
-                'Kill all the cats to open the way out, at the far right.',
-                'Left / Right: run      Up: jump, twice to jump higher',
-                'Space: sword, breaks crates too      F: full screen',
-                'Press Enter or click to start'
+            this.showTitleScreen('Teravia', 'Kill the cats and get out', [
+                [['left', 'right'], 'run'],
+                [['up'], 'jump, twice to go higher'],
+                [['Space'], 'hit'],
+                [['F'], 'full screen'],
+                [['Enter'], 'or click to start']
             ]);
         }
     }
@@ -180,10 +183,7 @@ class Teravia {
     }
 
     private lose(): void {
-        this.showPanel('You died', [
-            `Cats left: ${this.getCatsLeft()}`,
-            'Press Enter or click to try again'
-        ], () => this.game.state.restart());
+        this.showTitleScreen('You died', '', [[['Enter'], 'or click to try again']], () => this.game.state.restart());
     }
 
     private setMaxDimensions() {
@@ -195,13 +195,24 @@ class Teravia {
         this.game.scale.setMinMax(0, 0, maxWidth, maxHeight);
     }
 
-    private showPanel(title: string, lines: string[], onClose: () => void = _.noop): void {
-        const panel = new Panel(this.game, title, lines);
+    private showTitleScreen(
+        title: string,
+        line: string,
+        controls: [string[], string][],
+        onClose: () => void = _.noop
+    ): void {
+        const titleScreen = new TitleScreen(this.game, {
+            catsLeft: this.getCatsLeft(),
+            controls,
+            knight: this.player.alive ? 'idle' : 'dead',
+            line,
+            title
+        });
         this.game.paused = true;
 
-        this.closePanel = () => {
-            this.closePanel = _.noop;
-            panel.destroy();
+        this.closeTitleScreen = () => {
+            this.closeTitleScreen = _.noop;
+            titleScreen.destroy();
             this.game.paused = false;
             // Browsers keep the sound off until a key or a click, resumeWebAudio is an unknown property
             (<any> this.game.sound).resumeWebAudio();
@@ -212,9 +223,8 @@ class Teravia {
     private updateObjective(): void {
         const catsLeft = this.getCatsLeft();
 
-        this.objective.text = catsLeft > 0
-            ? `Kill the cats to open the way out: ${catsLeft} left`
-            : 'The way out is open, at the far right!';
+        this.objective.icon.visible = catsLeft > 0;
+        this.objective.text.text = catsLeft > 0 ? `${catsLeft}` : 'Get out';
 
         this.game.physics.arcade.checkCollision.right = catsLeft > 0;
     }
@@ -222,11 +232,12 @@ class Teravia {
     private win(): void {
         const seconds = Math.round((this.game.time.events.ms - this.startTime) / 1000);
 
-        this.showPanel('Level complete!', [
-            `All the cats are dead and you got out in ${seconds} seconds.`,
-            'Press Enter or click to play again'
+        this.showTitleScreen('You got out', `in ${seconds} seconds`, [
+            [['Enter'], 'or click to play again']
         ], () => this.game.state.restart());
     }
 }
 
-window.onload = () => new Teravia();
+const start = () => new Teravia();
+
+window.onload = () => loadFont().then(start, start);
