@@ -176,6 +176,18 @@ class Teravia {
         }
     }
 
+    preRender(): void {
+        // Phaser moves the game by 1/60 s at most per frame: catches up when the browser draws fewer frames,
+        // _deltaTime is an unknown property
+        const game = <any> this.game;
+        const step = this.game.time.physicsElapsedMS;
+
+        while (game._deltaTime > 1.25 * step) {
+            game._deltaTime -= step;
+            game.updateLogic(game.time.desiredFpsMult);
+        }
+    }
+
     shutdown(): void {
         this.game.sound.removeAll();
     }
