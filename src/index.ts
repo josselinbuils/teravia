@@ -77,6 +77,8 @@ class Teravia {
         this.game.scale.pageAlignHorizontally = true;
         this.game.scale.pageAlignVertically = true;
         this.game.scale.setResizeCallback(this.setMaxDimensions, this);
+        // The title screen pauses the game, which then fits the window at this pace only
+        this.game.scale.trackParentInterval = 100;
 
         this.game.input.mspointer.capture = false;
 
@@ -126,12 +128,11 @@ class Teravia {
 
         if (!this.introShown) {
             this.introShown = true;
-            this.showTitleScreen('Teravia', 'Kill the cats and get out', [
+            this.showTitleScreen('Teravia', 'Kill the cats and get out', 'start', _.noop, [
                 [['left', 'right'], 'run'],
                 [['up'], 'jump, twice to go higher'],
                 [['Space'], 'hit'],
-                [['F'], 'full screen'],
-                [['Enter'], 'or click to start']
+                [['F'], 'full screen']
             ]);
         }
     }
@@ -197,7 +198,7 @@ class Teravia {
     }
 
     private lose(): void {
-        this.showTitleScreen('You died', '', [[['Enter'], 'or click to try again']], () => this.game.state.restart());
+        this.showTitleScreen('You died', '', 'try again', () => this.game.state.restart());
     }
 
     private setMaxDimensions() {
@@ -212,10 +213,12 @@ class Teravia {
     private showTitleScreen(
         title: string,
         line: string,
-        controls: [string[], string][],
-        onClose: () => void = _.noop
+        action: string,
+        onClose: () => void,
+        controls: [string[], string][] = []
     ): void {
         const titleScreen = new TitleScreen(this.game, {
+            action,
             catsLeft: this.getCatsLeft(),
             controls,
             knight: this.player.alive ? 'idle' : 'dead',
@@ -246,9 +249,7 @@ class Teravia {
     private win(): void {
         const seconds = Math.round((this.game.time.events.ms - this.startTime) / 1000);
 
-        this.showTitleScreen('You got out', `in ${seconds} seconds`, [
-            [['Enter'], 'or click to play again']
-        ], () => this.game.state.restart());
+        this.showTitleScreen('You got out', `in ${seconds} seconds`, 'play again', () => this.game.state.restart());
     }
 }
 

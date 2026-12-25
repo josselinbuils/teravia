@@ -9,6 +9,7 @@ const GROUND_HEIGHT = 128;
 const INK = '#1a1d1e';
 const KEY_HEIGHT = 44;
 const MOON = { width: 330, x: 680, y: 275 };
+const PAPER = '#f3e6c8';
 
 const ARROWS = {
     left: [-9, 0, 7, -10, 7, 10],
@@ -17,11 +18,13 @@ const ARROWS = {
 };
 
 interface TitleScreenOptions {
+    /** What a click or Enter does. */
+    action: string;
     catsLeft: number;
     /** Keys, a name of ARROWS or a text, and what they do. */
     controls: [string[], string][];
     knight: 'dead' | 'idle';
-    line?: string;
+    line: string;
     title: string;
 }
 
@@ -32,7 +35,7 @@ class TitleScreen extends Phaser.Group {
         game.load.image('grass', 'assets/images/tiles/Tile (2).png');
     }
 
-    constructor(game: Phaser.Game, { catsLeft, controls, knight, line = '', title }: TitleScreenOptions) {
+    constructor(game: Phaser.Game, { action, catsLeft, controls, knight, line, title }: TitleScreenOptions) {
         // On the stage, so that the camera does not move it
         super(game, null, 'titleScreen', true);
 
@@ -50,6 +53,7 @@ class TitleScreen extends Phaser.Group {
         const titleText = this.addText(MOON.x, MOON.y, title, 104, INK);
         titleText.scale.set(Math.min(1, MOON.width / titleText.width));
         this.addText(MOON.x, MOON.y + 80, line, 30, INK);
+        this.addText(MOON.x, MOON.y + 225, `Click or press Enter to ${action}`, 46, PAPER);
 
         this.addControls(controls, ground + 76);
     }
@@ -66,7 +70,7 @@ class TitleScreen extends Phaser.Group {
 
         controls.forEach(([keys, action]) => {
             keys.forEach(key => x += this.addKey(row, x, key) + 6);
-            const text = this.addText(x + 6, 0, action, 28, '#f3e6c8', row);
+            const text = this.addText(x + 6, 0, action, 28, PAPER, row);
             text.anchor.x = 0;
             x += text.width + 50;
         });
