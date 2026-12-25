@@ -19,11 +19,9 @@ module.exports = {
         new CopyWebpackPlugin([{
             from: './src/assets/game',
             to: './assets'
-        }, {
-            from: './src/style.css',
-            to: './style.css'
         }]),
         new HtmlWebpackPlugin({
+            hash: true,
             template: './src/index.html',
             inject: 'body'
         }),
