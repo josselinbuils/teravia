@@ -154,7 +154,7 @@ describe('generateLevel', () => {
             const { isSolid } = getGrid(level);
             const crates = level.map.layers[1].objects.filter(({ gid }) => gid === 28);
 
-            assert.ok(level.cats.length >= 6, `${level.cats.length} cats in level ${number}`);
+            assert.ok(level.cats.length >= 8, `${level.cats.length} cats in level ${number}`);
             level.cats.forEach(([left, top]) => {
                 const row = (top + 92) / TILE_SIZE;
 

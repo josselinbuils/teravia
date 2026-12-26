@@ -27,7 +27,7 @@ const MAX_CLIMB = 2;
 /** Between a wall and a slab, room for the knight and a cat in tiles. */
 const GAP = 2;
 /** Number of levels between the easiest one and the hardest ones. */
-const LEARNING = 23;
+const LEARNING = 8;
 
 const SIGN = 23;
 const CRATE = 28;
@@ -271,7 +271,7 @@ function generateLevel(level: number): LevelOptions {
     });
     walks.sort((a, b) => a.left - b.left || a.row - b.row);
 
-    const catCount = Math.min(walks.length, Math.round(6 + 6 * difficulty));
+    const catCount = Math.min(walks.length, Math.round(8 + 4 * difficulty));
     const catWalks = [];
 
     // One in each part of the level
