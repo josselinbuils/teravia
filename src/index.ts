@@ -207,7 +207,7 @@ class Teravia {
         this.game.physics.arcade.collide([this.player, this.enemies], this.level.crates);
 
         if (this.player.alive) {
-            this.enemies.forEach(enemy => enemy.alive && this.game.physics.arcade.collide(this.player, enemy), this);
+            this.enemies.forEach(enemy => enemy.alive && this.separate(enemy), this);
 
             // Hits as soon as something is within reach. Before the moves, which end the attack of a knight that lands
             if (this.airStrike && player.isAttackingInAir()) {
@@ -281,6 +281,20 @@ class Teravia {
         this.showTitleScreen('You died', [], 'try again', () => this.game.state.restart());
     }
 
+    /** Keeps the knight and a cat side by side. What a wall refuses to one goes to the other. */
+    private separate(enemy: Enemy): void {
+        const cat = enemy.body;
+        const knight = this.player.body;
+        const { x } = knight;
+
+        this.game.physics.arcade.collide(this.player, enemy);
+
+        if (knight.x !== x) {
+            knight.x += this.level.stop(enemy);
+            cat.x += this.level.stop(this.player);
+        }
+    }
+
     private setMaxDimensions() {
         const gameRatio = this.game.scale.sourceAspectRatio;
         const screenRatio = window.innerWidth / window.innerHeight;
@@ -325,7 +339,7 @@ class Teravia {
         const cats = this.enemies.filter(cat => cat.alive && this.player.canHurt(cat, catReach)).list;
         const crates = this.level.crates.filter(crate => crate.alive && this.player.canHurt(crate, LONG_REACH)).list;
 
-        cats.forEach(cat => cat.hurt());
+        cats.forEach(cat => cat.hurt(this.level));
         crates.forEach(crate => this.level.breakCrate(crate));
         this.updateObjective();
 

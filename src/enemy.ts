@@ -2,6 +2,7 @@ import 'pixi';
 import 'p2';
 import * as Phaser from 'phaser-ce';
 import { HealthBar } from './healthbar';
+import { Level } from './level';
 import { Player } from './player';
 
 const DEFAULT_ANIMATION_FRAMERATE = 10;
@@ -69,7 +70,7 @@ class Enemy extends Phaser.Sprite {
         Enemy.player = player;
     }
 
-    hurt(): void {
+    hurt(level: Level): void {
         this.life = Math.max(0, this.life - 100 / 3);
 
         if (!this.healthBar) {
@@ -88,7 +89,7 @@ class Enemy extends Phaser.Sprite {
                 this.scale.x *= -1;
             }
 
-            this.x += -this.scale.x * 30;
+            this.pushBack(level);
         }
     }
 
@@ -174,6 +175,20 @@ class Enemy extends Phaser.Sprite {
         return ((Enemy.player.x < this.x && this.scale.x < 0) || (Enemy.player.x > this.x && this.scale.x > 0)) &&
             Math.abs(Enemy.player.y - this.y) <= 200 &&
             Math.abs(this.x - Enemy.player.x) < 500;
+    }
+
+    private pushBack(level: Level): void {
+        const { anchor, body, scale } = this;
+        const step = body.deltaX();
+        // Where the sprite puts its body, which only follows at the next step
+        const left = this.x - anchor.x * this.width + scale.x * body.offset.x - (scale.x < 0 ? body.width : 0);
+        const x = left + step;
+
+        body.x = x - scale.x * 30;
+        level.stop(this);
+
+        this.x += body.x - x;
+        body.prev.x = body.x - step;
     }
 
     private setAnimation(name: string): void {

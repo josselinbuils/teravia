@@ -2,6 +2,7 @@ import 'pixi';
 import 'p2';
 import * as Phaser from 'phaser-ce';
 import { Enemy } from './enemy';
+import { Level } from './level';
 
 class Cat extends Enemy {
 
@@ -40,8 +41,8 @@ class Cat extends Enemy {
         this.sounds.playerDetected = game.add.audio('cat-meow');
     }
 
-    hurt(): void {
-        super.hurt();
+    hurt(level: Level): void {
+        super.hurt(level);
         this.showBlood();
     }
 

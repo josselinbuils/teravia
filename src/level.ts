@@ -94,6 +94,25 @@ class Level {
         crate.kill();
     }
 
+    /**
+     * Puts a sprite that something has just pushed back in front of the walls and the crates: the physics only see
+     * the moves made before their own collisions. Returns the way back.
+     */
+    stop(sprite: Phaser.Sprite): number {
+        const { body } = sprite;
+        const { x } = body;
+
+        // Phaser does not check twice in a step the side that a wall has blocked
+        body.blocked.left = false;
+        body.blocked.right = false;
+        // Off the ground under the feet, which is not a wall
+        body.y--;
+        this.game.physics.arcade.collide(sprite, [this.ground, this.crates]);
+        body.y++;
+
+        return body.x - x;
+    }
+
     /** Does nothing until the music is loaded. */
     playMusic(): void {
         if (this.game.cache.checkSoundKey('music')) {
