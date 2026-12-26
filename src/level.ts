@@ -2,10 +2,12 @@ import 'pixi';
 import 'p2';
 import * as Phaser from 'phaser-ce';
 
-import { LEVELS } from './levels';
+import { LevelOptions } from './generateLevel';
 
 const WIDTH = 1365;
 const HEIGHT = 768;
+const FIRST_MAP = 'tilemap';
+const GENERATED_MAP = 'generated-tilemap';
 
 class Level {
     crates: Phaser.Group;
@@ -29,18 +31,23 @@ class Level {
         game.load.image('TombStone (1)', 'assets/images/objects/TombStone (1).png');
         game.load.image('TombStone (2)', 'assets/images/objects/TombStone (2).png');
         game.load.image('Tree', 'assets/images/objects/Tree.png');
-        LEVELS.forEach(({ map }) =>
-            game.load.tilemap(map, `assets/tilemaps/${map}.json`, null, Phaser.Tilemap.TILED_JSON));
+        game.load.tilemap(FIRST_MAP, 'assets/tilemaps/tilemap.json', null, Phaser.Tilemap.TILED_JSON);
     }
 
-    constructor(private game: Phaser.Game, mapName: string) {
+    constructor(private game: Phaser.Game, generatedMap?: LevelOptions['map']) {
 
         this.playMusic();
 
         let background = game.add.tileSprite(0, 0, WIDTH, HEIGHT, 'background');
         background.fixedToCamera = true;
 
-        let map = game.add.tilemap(mapName);
+        if (generatedMap) {
+            // With the same tilesets
+            const data = { ...game.cache.getTilemapData(FIRST_MAP).data, ...generatedMap };
+            game.cache.addTilemap(GENERATED_MAP, null, data, Phaser.Tilemap.TILED_JSON);
+        }
+
+        let map = game.add.tilemap(generatedMap ? GENERATED_MAP : FIRST_MAP);
 
         map.addTilesetImage('tileset');
         map.addTilesetImage('Bone (1)');

@@ -2,7 +2,7 @@ import 'pixi';
 import 'p2';
 import * as Phaser from 'phaser-ce';
 
-import { addKeyCap } from './keyCap';
+import { addKeyCap, makeClickable } from './keyCap';
 import { load, save } from './storage';
 
 const STORAGE_KEY = 'teravia-muted';
@@ -21,11 +21,7 @@ class SoundButton extends Phaser.Group {
 
         this.speaker = game.add.graphics(0, 0, this);
         this.speaker.hitArea = new Phaser.Rectangle(-10, -30, 110, 64);
-        this.speaker.inputEnabled = true;
-        this.speaker.input.useHandCursor = true;
-        // Unknown property, for the clicks on the title screen
-        (<any> this.speaker).noPause = true;
-        this.speaker.events.onInputDown.add(this.toggle, this);
+        makeClickable(this.speaker, () => this.toggle());
 
         // Phaser also mutes a paused game, and forgets a change made meanwhile
         game.onResume.add(this.applyChoice, this);

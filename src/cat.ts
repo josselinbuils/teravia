@@ -17,9 +17,9 @@ class Cat extends Enemy {
         game.load.audio('cat-meow', 'assets/audio/cat/meow.m4a');
     }
 
-    constructor(game: Phaser.Game, xMin: number, y: number, sens: number) {
+    constructor(game: Phaser.Game, xMin: number, y: number, sens: number, velocity: number) {
 
-        super(game, xMin, y, sens, 'cat');
+        super(game, xMin, y, sens, velocity, 'cat');
 
         this.blood = game.add.sprite(0, 0, 'cat-blood');
         this.blood.anchor.x = 0.5;

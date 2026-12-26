@@ -7,7 +7,6 @@ import { Player } from './player';
 
 const DEFAULT_ANIMATION_FRAMERATE = 10;
 const INVINCIBLE_DURATION = 2000;
-const VELOCITY = 100;
 
 class Enemy extends Phaser.Sprite {
 
@@ -23,11 +22,12 @@ class Enemy extends Phaser.Sprite {
     private life: number;
     private playerDetected: boolean;
     private texturePrefix: string;
+    private velocity: number;
     private visibleTimeout: Phaser.TimerEvent;
     private xMin: number;
     private xMax: number;
 
-    constructor(game: Phaser.Game, xMin: number, y: number, sens: number, texturePrefix: string) {
+    constructor(game: Phaser.Game, xMin: number, y: number, sens: number, velocity: number, texturePrefix: string) {
         let xMax = xMin + 400;
 
         super(game, sens > 0 ? xMin : xMax, y, texturePrefix + '-walk');
@@ -35,6 +35,7 @@ class Enemy extends Phaser.Sprite {
 
         this.xMin = xMin;
         this.xMax = xMax;
+        this.velocity = velocity;
 
         this.playerDetected = false;
         this.texturePrefix = texturePrefix;
@@ -44,7 +45,7 @@ class Enemy extends Phaser.Sprite {
 
         game.physics.arcade.enable(this);
 
-        this.body.velocity.x = sens * 100;
+        this.body.velocity.x = sens * velocity;
         this.body.velocity.y = 0;
         this.body.bounce.y = 0.3;
         this.body.friction = 1;
@@ -115,17 +116,17 @@ class Enemy extends Phaser.Sprite {
 
             if (sens < 0 && this.body.position.x < this.xMin) {
                 this.scale.x = 1;
-                this.body.velocity.x = VELOCITY;
+                this.body.velocity.x = this.velocity;
             } else if (sens > 0 && this.body.position.x > this.xMax) {
                 this.scale.x = -1;
-                this.body.velocity.x = -VELOCITY;
+                this.body.velocity.x = -this.velocity;
             }
         } else if (Math.abs(this.x - Enemy.player.x) > 100) {
             let sens = Enemy.player.x < this.x ? -1 : 1;
             this.scale.x = sens;
-            this.body.velocity.x = sens * VELOCITY * 2;
+            this.body.velocity.x = sens * this.velocity * 2;
         } else {
-            this.body.velocity.x = Math.round(this.scale.x * VELOCITY);
+            this.body.velocity.x = Math.round(this.scale.x * this.velocity);
 
             if (this.canHurtPlayer()) {
                 Enemy.player.hurt();
@@ -135,7 +136,7 @@ class Enemy extends Phaser.Sprite {
         if (this.isPlayerVisible() && Enemy.player.alive) {
 
             if (!this.playerDetected) {
-                this.body.velocity.x = this.scale.x * VELOCITY * 2;
+                this.body.velocity.x = this.scale.x * this.velocity * 2;
                 this.setAnimation('run');
                 this.sounds.playerDetected.play();
                 this.playerDetected = true;
@@ -149,7 +150,7 @@ class Enemy extends Phaser.Sprite {
         } else if (this.playerDetected) {
             if (!this.visibleTimeout) {
                 this.visibleTimeout = this.game.time.events.add(INVINCIBLE_DURATION, () => {
-                    this.body.velocity.x = this.scale.x * VELOCITY;
+                    this.body.velocity.x = this.scale.x * this.velocity;
                     this.setAnimation('walk');
                     this.playerDetected = false;
                     this.visibleTimeout = null;

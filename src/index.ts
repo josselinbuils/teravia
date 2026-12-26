@@ -1,18 +1,17 @@
 import 'pixi';
 import 'p2';
 import * as Phaser from 'phaser-ce';
-import * as _ from 'underscore';
 
 import { Cat } from './cat';
 import { Knight } from './knight';
 import { Level } from './level';
-import { LEVELS } from './levels';
+import { getLevel } from './levels';
 import { Player } from './player';
 import { Enemy } from './enemy';
 import { SoundButton } from './soundButton';
 import { load, save } from './storage';
 import { FONT, INK, loadFont, PAPER } from './text';
-import { TitleScreen } from './titleScreen';
+import { TitleScreen, TitleScreenOptions } from './titleScreen';
 
 const WIDTH = 1365;
 const HEIGHT = 768;
@@ -23,25 +22,39 @@ const CAMERA_TOP = 230;
 const CAMERA_BOTTOM = 346;
 // For a crate, or for the cat under the feet of the knight
 const LONG_REACH = 110;
-const BEST_TIME_KEY = 'teravia-best-time-';
+
+/** Keys, see addKeyCap(), and what they do. */
+const CONTROLS: [string[], string][] = [
+    [['left', 'right'], 'run'],
+    [['up'], 'jump, twice to go higher'],
+    [['Space'], 'hit'],
+    [['F'], 'full screen']
+];
+
+/** Apart from the times of a former level 2, which some browsers still keep. */
+function getBestTimeKey(level: number): string {
+    return `teravia-best-time-${level === 1 ? level : `generated-${level}`}`;
+}
 
 class Teravia {
     /** An attack in the air that has not touched anything yet. */
     private airStrike = false;
     private clock: Phaser.Text;
-    private closeTitleScreen: () => void = _.noop;
     private cursors: Phaser.CursorKeys;
     private enemies: Phaser.Group;
     private game: Phaser.Game;
     private introShown = false;
+    /** Or the start builds it. */
+    private isLevelReady: boolean;
     private level: Level;
-    /** In LEVELS, the one that Enter starts. */
-    private levelIndex = 0;
+    /** The one that Enter starts. */
+    private levelNumber = this.getLastLevel();
     private loadingBar: Phaser.Graphics;
     private objective: { icon: Phaser.Sprite, text: Phaser.Text };
     private player: Player;
     private soundButton: SoundButton;
     private startTime: number;
+    private titleScreen: TitleScreen;
 
     constructor() {
         this.game = new Phaser.Game(WIDTH, HEIGHT, Phaser.AUTO, 'content', this);
@@ -89,12 +102,13 @@ class Teravia {
 
         this.cursors = this.game.input.keyboard.createCursorKeys();
 
-        const { cats, map, start } = LEVELS[this.levelIndex];
+        const { cats, catVelocity, map, start } = getLevel(this.levelNumber);
 
         this.level = new Level(this.game, map);
+        this.isLevelReady = true;
 
         this.enemies = this.game.add.group();
-        cats.forEach(([xMin, y, sens]) => this.enemies.add(<Enemy> new Cat(this.game, xMin, y, sens)));
+        cats.forEach(([xMin, y, sens]) => this.enemies.add(<Enemy> new Cat(this.game, xMin, y, sens, catVelocity)));
 
         // Must be added after enemies
         this.player = new Knight(this.game, 30, start);
@@ -136,21 +150,15 @@ class Teravia {
         let mKey = this.game.input.keyboard.addKey(Phaser.Keyboard.M);
         mKey.onDown.add(() => this.soundButton.toggle(), this);
 
-        let lKey = this.game.input.keyboard.addKey(Phaser.Keyboard.L);
-        lKey.onDown.add(() => {
-            if (this.game.paused && this.isSecondLevelOpen()) {
-                this.levelIndex = 1 - this.levelIndex;
-                this.closeTitleScreen();
-                this.game.state.restart();
-            }
-        }, this);
+        this.cursors.left.onDown.add(() => this.chooseLevel(-1));
+        this.cursors.right.onDown.add(() => this.chooseLevel(1));
 
         let enterKey = this.game.input.keyboard.addKey(Phaser.Keyboard.ENTER);
-        enterKey.onDown.add(() => this.closeTitleScreen(), this);
+        enterKey.onDown.add(this.start, this);
         this.game.input.onDown.add((pointer: Phaser.Pointer) => {
-            // The sound button is the only target
+            // The buttons are the only targets
             if (!pointer.targetObject) {
-                this.closeTitleScreen();
+                this.start();
             }
         }, this);
 
@@ -171,28 +179,18 @@ class Teravia {
         this.clock.fixedToCamera = true;
         this.startTime = this.game.time.events.ms;
 
+        // The title screen does not wait for the music, and a level that starts meanwhile cancels its loading
+        if (!this.game.cache.checkSoundKey('music')) {
+            this.game.load.audio('music', 'assets/audio/levels/level1.mp3');
+            this.game.load.onLoadComplete.removeAll();
+            this.game.load.onLoadComplete.addOnce(() => this.level.playMusic());
+            this.game.load.start();
+        }
+
         if (!this.introShown) {
             this.introShown = true;
             this.soundButton = new SoundButton(this.game);
-
-            // The title screen does not wait for the music
-            this.game.load.audio('music', 'assets/audio/levels/level1.mp3');
-            this.game.load.onLoadComplete.addOnce(() => this.level.playMusic());
-            this.game.load.start();
-
-            const lines = ['Kill the cats and get out'];
-            const bestTimes = LEVELS.map((level, i) => this.getBestTime(i)).filter(Boolean);
-
-            if (bestTimes.length > 0) {
-                lines.push(`Best: ${bestTimes.map(best => `${best} s`).join(' and ')}`);
-            }
-
-            this.showTitleScreen('Teravia', lines, 'start', _.noop, [
-                [['left', 'right'], 'run'],
-                [['up'], 'jump, twice to go higher'],
-                [['Space'], 'hit'],
-                [['F'], 'full screen']
-            ]);
+            this.showIntro();
         }
     }
 
@@ -259,9 +257,18 @@ class Teravia {
         this.game.sound.removeAll();
     }
 
+    /** From the title screen. */
+    private chooseLevel(step: 1 | -1): void {
+        if (this.titleScreen && this.isOpen(this.levelNumber + step)) {
+            this.isLevelReady = false;
+            this.levelNumber += step;
+            this.showIntro();
+        }
+    }
+
     /** In seconds, undefined for a level never finished. */
-    private getBestTime(levelIndex: number): number {
-        return Number(load(BEST_TIME_KEY + (levelIndex + 1))) || undefined;
+    private getBestTime(level: number): number {
+        return Number(load(getBestTimeKey(level))) || undefined;
     }
 
     private getCatsLeft(): number {
@@ -272,13 +279,24 @@ class Teravia {
         return Math.floor((this.game.time.events.ms - this.startTime) / 1000);
     }
 
-    /** Once the first one is finished. */
-    private isSecondLevelOpen(): boolean {
-        return Boolean(this.getBestTime(0));
+    /** The first one that was never finished. */
+    private getLastLevel(): number {
+        let level = 1;
+
+        while (this.getBestTime(level)) {
+            level++;
+        }
+
+        return level;
+    }
+
+    private isOpen(level: number): boolean {
+        return level === 1 || Boolean(this.getBestTime(level - 1));
     }
 
     private lose(): void {
-        this.showTitleScreen('You died', [], 'try again', () => this.game.state.restart());
+        this.isLevelReady = false;
+        this.showTitleScreen({ action: 'try again', lines: [], title: 'You died' });
     }
 
     /** Keeps the knight and a cat side by side. What a wall refuses to one goes to the other. */
@@ -304,34 +322,57 @@ class Teravia {
         this.game.scale.setMinMax(0, 0, maxWidth, maxHeight);
     }
 
-    private showTitleScreen(
-        title: string,
-        lines: string[],
-        action: string,
-        onClose: () => void,
-        controls: [string[], string][] = []
-    ): void {
-        const titleScreen = new TitleScreen(this.game, {
-            action,
+    /** The title screen of a level that has not started yet. */
+    private showIntro(): void {
+        const best = this.getBestTime(this.levelNumber);
+        const cats = getLevel(this.levelNumber).cats.length;
+
+        this.showTitleScreen({
+            action: 'start',
+            cats,
+            catsLeft: cats,
+            controls: CONTROLS,
+            knight: 'idle',
+            lines: ['Kill the cats and get out', ...(best ? [`Best: ${best} s`] : [])],
+            title: 'Teravia'
+        });
+    }
+
+    private showTitleScreen(options: Partial<TitleScreenOptions>): void {
+        if (this.titleScreen) {
+            this.titleScreen.destroy();
+        }
+
+        this.titleScreen = new TitleScreen(this.game, <TitleScreenOptions> {
             cats: this.enemies.total,
             catsLeft: this.getCatsLeft(),
-            controls: this.isSecondLevelOpen() ? [...controls, [['L'], `level ${2 - this.levelIndex}`]] : controls,
+            controls: [],
             knight: this.player.alive ? 'idle' : 'dead',
-            lines,
-            title
+            level: this.levelNumber,
+            onNext: this.isOpen(this.levelNumber + 1) && (() => this.chooseLevel(1)),
+            onPrevious: this.isOpen(this.levelNumber - 1) && (() => this.chooseLevel(-1)),
+            ...options
         });
         // Above the title screen
         this.game.stage.addChild(this.soundButton);
         this.game.paused = true;
+    }
 
-        this.closeTitleScreen = () => {
-            this.closeTitleScreen = _.noop;
-            titleScreen.destroy();
-            this.game.paused = false;
-            // Browsers keep the sound off until a key or a click, resumeWebAudio is an unknown property
-            (<any> this.game.sound).resumeWebAudio();
-            onClose();
-        };
+    /** Closes the title screen. */
+    private start(): void {
+        if (!this.titleScreen) {
+            return;
+        }
+
+        this.titleScreen.destroy();
+        this.titleScreen = null;
+        this.game.paused = false;
+        // Browsers keep the sound off until a key or a click, resumeWebAudio is an unknown property
+        (<any> this.game.sound).resumeWebAudio();
+
+        if (!this.isLevelReady) {
+            this.game.state.restart();
+        }
     }
 
     /** Hurts the cats and breaks the crates within reach. Returns whether there were any. */
@@ -357,17 +398,20 @@ class Teravia {
 
     private win(): void {
         const seconds = this.getSeconds();
-        const best = this.getBestTime(this.levelIndex);
+        const best = this.getBestTime(this.levelNumber);
         const isRecord = !(best <= seconds);
 
         if (isRecord) {
-            save(BEST_TIME_KEY + (this.levelIndex + 1), `${seconds}`);
+            save(getBestTimeKey(this.levelNumber), `${seconds}`);
         }
 
-        const lines = [`in ${seconds} seconds`, isRecord ? 'New record' : `Best: ${best} s`];
-        const action = this.levelIndex === 0 ? 'play level 2' : 'play again';
-        this.levelIndex = 1;
-        this.showTitleScreen('You got out', lines, action, () => this.game.state.restart());
+        this.isLevelReady = false;
+        this.levelNumber++;
+        this.showTitleScreen({
+            action: `play level ${this.levelNumber}`,
+            lines: [`in ${seconds} seconds`, isRecord ? 'New record' : `Best: ${best} s`],
+            title: 'You got out'
+        });
     }
 }
 

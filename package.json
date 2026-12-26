@@ -5,7 +5,8 @@
   "scripts": {
     "build": "rimraf ./dist && webpack -p",
     "start-dev": "webpack-dev-server -d --inline --hot --progress --no-info --port 9000",
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test"
   },
   "dependencies": {
     "copy-webpack-plugin": "^4.6.0",
