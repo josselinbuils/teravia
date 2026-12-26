@@ -5,13 +5,14 @@ import * as Phaser from 'phaser-ce';
 import { addKeyCap } from './keyCap';
 import { FONT, INK, PAPER } from './text';
 
-const CATS = 7;
 const GROUND_HEIGHT = 128;
 const MOON = { width: 330, x: 680, y: 275 };
 
 interface TitleScreenOptions {
     /** What a click or Enter does. */
     action: string;
+    /** Of the level, dead or alive. */
+    cats: number;
     catsLeft: number;
     /** Keys, see addKeyCap(), and what they do. */
     controls: [string[], string][];
@@ -28,7 +29,7 @@ class TitleScreen extends Phaser.Group {
         game.load.image('grass', 'assets/images/tiles/Tile (2).png');
     }
 
-    constructor(game: Phaser.Game, { action, catsLeft, controls, knight, lines, title }: TitleScreenOptions) {
+    constructor(game: Phaser.Game, { action, cats, catsLeft, controls, knight, lines, title }: TitleScreenOptions) {
         // On the stage, so that the camera does not move it
         super(game, null, 'titleScreen', true);
 
@@ -38,9 +39,10 @@ class TitleScreen extends Phaser.Group {
         game.add.tileSprite(0, ground, game.width, GROUND_HEIGHT, 'grass', null, this);
         this.addCharacter(330, ground, `knight-${knight}`, knight === 'dead' ? 9 : 0);
 
-        for (let i = 0; i < CATS; i++) {
+        for (let i = 0; i < cats; i++) {
+            const x = 1282 - (cats - 1 - i) * 72;
             const isAlive = i < catsLeft;
-            this.addCharacter(850 + i * 72, ground, isAlive ? 'cat-walk' : 'cat-dead', isAlive ? i : 9).scale.x = -1;
+            this.addCharacter(x, ground, isAlive ? 'cat-walk' : 'cat-dead', isAlive ? i : 9).scale.x = -1;
         }
 
         const titleText = this.addText(MOON.x, MOON.y, title, 104, INK);

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.0" orientation="orthogonal" renderorder="right-down" width="52" height="11" tilewidth="128" tileheight="128" nextobjectid="24">
+ <tileset firstgid="1" name="tileset" tilewidth="128" tileheight="128" tilecount="16" columns="8">
+  <image source="../images/tiles/tileset.png" width="1024" height="256"/>
+  <tile id="14">
+   <objectgroup draworder="index">
+    <object id="12" x="0" y="0" width="128" height="96"/>
+   </objectgroup>
+  </tile>
+ </tileset>
+ <tileset firstgid="17" name="Bone (1)" tilewidth="128" tileheight="128" tilecount="1" columns="1">
+  <image source="../images/tiles/Bone (1).png" width="128" height="128"/>
+ </tileset>
+ <tileset firstgid="18" name="Bone (2)" tilewidth="128" tileheight="128" tilecount="1" columns="1">
+  <image source="../images/tiles/Bone (2).png" width="128" height="128"/>
+ </tileset>
+ <tileset firstgid="19" name="Bone (3)" tilewidth="128" tileheight="128" tilecount="1" columns="1">
+  <image source="../images/tiles/Bone (3).png" width="128" height="128"/>
+ </tileset>
+ <tileset firstgid="20" name="Bone (4)" tilewidth="128" tileheight="128" tilecount="1" columns="1">
+  <image source="../images/tiles/Bone (4).png" width="128" height="128"/>
+ </tileset>
+ <tileset firstgid="21" name="Tree" tilewidth="286" tileheight="239" tilecount="1" columns="1">
+  <image source="../images/objects/Tree.png" width="286" height="239"/>
+ </tileset>
+ <tileset firstgid="22" name="Skeleton" tilewidth="102" tileheight="50" tilecount="1" columns="1">
+  <image source="../images/objects/Skeleton.png" width="102" height="50"/>
+ </tileset>
+ <tileset firstgid="23" name="ArrowSign" tilewidth="86" tileheight="87" tilecount="1" columns="1">
+  <image source="../images/objects/ArrowSign.png" width="86" height="87"/>
+ </tileset>
+ <tileset firstgid="24" name="Bush (1)" tilewidth="182" tileheight="90" tilecount="1" columns="1">
+  <image source="../images/objects/Bush (1).png" width="182" height="90"/>
+ </tileset>
+ <tileset firstgid="25" name="Bush (2)" tilewidth="100" tileheight="64" tilecount="1" columns="1">
+  <image source="../images/objects/Bush (2).png" width="100" height="64"/>
+ </tileset>
+ <tileset firstgid="26" name="TombStone (1)" tilewidth="54" tileheight="55" tilecount="1" columns="1">
+  <image source="../images/objects/TombStone (1).png" width="54" height="55"/>
+ </tileset>
+ <tileset firstgid="27" name="TombStone (2)" tilewidth="53" tileheight="76" tilecount="1" columns="1">
+  <image source="../images/objects/TombStone (2).png" width="53" height="76"/>
+ </tileset>
+ <tileset firstgid="28" name="Crate" tilewidth="106" tileheight="106" tilecount="1" columns="1">
+  <image source="../images/objects/Crate.png" width="106" height="106"/>
+ </tileset>
+ <tileset firstgid="29" name="DeadBush" tilewidth="132" tileheight="74" tilecount="1" columns="1">
+  <image source="../images/objects/DeadBush.png" width="132" height="74"/>
+ </tileset>
+ <layer name="ground" width="52" height="11">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,2,2,2,2,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,14,15,16,0,0,0,0,0,0,4,5,5,5,5,5,
+0,0,0,0,0,0,0,0,0,0,1,2,2,2,2,2,2,2,2,3,0,0,0,0,0,0,0,0,0,1,2,2,2,3,0,0,0,0,0,0,0,0,1,2,2,7,8,5,5,5,5,5,
+0,0,0,0,0,0,0,0,0,0,4,5,5,5,5,5,5,5,5,6,0,0,0,0,14,15,16,0,0,12,9,9,9,13,0,0,0,0,0,0,0,0,4,5,5,5,5,5,5,5,5,5,
+0,0,0,0,0,14,15,16,0,0,4,5,5,5,5,5,5,5,5,10,11,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,5,5,5,5,5,5,5,5,5,
+0,0,0,0,0,0,0,0,0,0,12,9,9,9,9,9,9,5,5,5,5,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,5,5,5,5,5,5,5,5,5,
+2,2,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,5,5,5,10,11,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,5,5,5,5,5,5,5,5,5,
+5,5,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,5,5,5,5,5,6,0,0,0,0,0,0,0,0,0,1,2,2,3,0,0,0,0,0,4,5,5,5,5,5,5,5,5,5,
+5,5,10,11,2,2,2,2,2,2,2,2,2,2,2,2,7,8,5,5,5,5,5,10,11,2,2,2,2,2,2,2,7,8,5,5,10,11,2,2,2,7,8,5,5,5,5,5,5,5,5,5
+</data>
+ </layer>
+ <objectgroup name="background">
+  <object id="1" gid="23" x="220" y="1025" width="86" height="87"/>
+  <object id="2" gid="25" x="480" y="1281" width="100" height="64"/>
+  <object id="3" gid="21" x="930" y="1281" width="286" height="239"/>
+  <object id="4" gid="28" x="1290" y="1280" width="106" height="106"/>
+  <object id="5" gid="27" x="1720" y="1281" width="53" height="76"/>
+  <object id="6" gid="22" x="1980" y="1281" width="102" height="50"/>
+  <object id="7" gid="21" x="1420" y="513" width="286" height="239"/>
+  <object id="8" gid="26" x="1850" y="513" width="54" height="55"/>
+  <object id="9" gid="27" x="1950" y="513" width="53" height="76"/>
+  <object id="10" gid="28" x="2230" y="512" width="106" height="106"/>
+  <object id="11" gid="25" x="2620" y="769" width="100" height="64"/>
+  <object id="12" gid="29" x="2860" y="1025" width="132" height="74"/>
+  <object id="13" gid="24" x="3860" y="513" width="182" height="90"/>
+  <object id="14" gid="27" x="3180" y="1281" width="53" height="76"/>
+  <object id="15" gid="26" x="3290" y="1281" width="54" height="55"/>
+  <object id="16" gid="24" x="3560" y="1281" width="182" height="90"/>
+  <object id="17" gid="29" x="3950" y="1281" width="132" height="74"/>
+  <object id="18" gid="21" x="4337" y="1153" width="286" height="239"/>
+  <object id="19" gid="22" x="5210" y="1281" width="102" height="50"/>
+  <object id="20" gid="29" x="5560" y="513" width="132" height="74"/>
+  <object id="21" gid="24" x="6010" y="257" width="182" height="90"/>
+  <object id="22" gid="26" x="6230" y="257" width="54" height="55"/>
+  <object id="23" gid="23" x="6440" y="257" width="86" height="87"/>
+ </objectgroup>
+ <layer name="deco" width="52" height="11" opacity="0.5">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,18,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,20,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,19,0,0,0,0,0,20,0,0,0,0,0,0,0,0,0,0,0,0,18,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,19,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,18,0,0,0,17,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,17,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,20,0,0,0,0,18,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,20,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,18,0,0,0,0,0,
+0,18,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,19,0,17,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,17,0,
+0,0,0,0,0,19,0,0,17,0,0,0,0,18,0,0,0,0,0,0,0,0,0,0,0,0,0,19,0,0,0,18,0,0,0,0,20,0,0,0,17,0,0,0,0,19,0,0,0,0,0,0
+</data>
+ </layer>
+</map>

@@ -2,10 +2,12 @@ import 'pixi';
 import 'p2';
 import * as Phaser from 'phaser-ce';
 
+import { LEVELS } from './levels';
+
 const WIDTH = 1365;
 const HEIGHT = 768;
 
-class Level1 {
+class Level {
     crates: Phaser.Group;
     ground: Phaser.TilemapLayer;
 
@@ -27,17 +29,18 @@ class Level1 {
         game.load.image('TombStone (1)', 'assets/images/objects/TombStone (1).png');
         game.load.image('TombStone (2)', 'assets/images/objects/TombStone (2).png');
         game.load.image('Tree', 'assets/images/objects/Tree.png');
-        game.load.tilemap('map', 'assets/tilemaps/tilemap.json', null, Phaser.Tilemap.TILED_JSON);
+        LEVELS.forEach(({ map }) =>
+            game.load.tilemap(map, `assets/tilemaps/${map}.json`, null, Phaser.Tilemap.TILED_JSON));
     }
 
-    constructor(private game: Phaser.Game) {
+    constructor(private game: Phaser.Game, mapName: string) {
 
         this.playMusic();
 
         let background = game.add.tileSprite(0, 0, WIDTH, HEIGHT, 'background');
         background.fixedToCamera = true;
 
-        let map = game.add.tilemap('map');
+        let map = game.add.tilemap(mapName);
 
         map.addTilesetImage('tileset');
         map.addTilesetImage('Bone (1)');
@@ -99,4 +102,4 @@ class Level1 {
     }
 }
 
-export { Level1 };
+export { Level };
