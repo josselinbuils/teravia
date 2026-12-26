@@ -327,7 +327,7 @@ function generateLevel(level: number): LevelOptions {
 
     return {
         cats: catWalks.map(({ left, row }): [number, number, 1 | -1] =>
-            [left * TILE_SIZE + 56, row * TILE_SIZE - CAT_HEIGHT, random(0, 1) ? 1 : -1]),
+            [left * TILE_SIZE + 43, row * TILE_SIZE - CAT_HEIGHT, random(0, 1) ? 1 : -1]),
         catVelocity: 100 + 50 * difficulty,
         map: {
             height,

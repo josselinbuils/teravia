@@ -159,11 +159,12 @@ describe('generateLevel', () => {
                 const row = (top + 92) / TILE_SIZE;
 
                 assert.ok(left >= 600);
-                for (const x of [left - 28, left + 128, left + 256, left + 428]) {
+                // From where the body starts to where it turns around, see enemy.ts
+                for (const x of [left - 31, left + 128, left + 256, left + 459]) {
                     assert.ok(isSolid(Math.floor(x / TILE_SIZE), row), `ground of level ${number}`);
                     assert.ok(!isSolid(Math.floor(x / TILE_SIZE), row - 1), `wall of level ${number}`);
                 }
-                assert.ok(!crates.some(({ x, y }) => y === row * TILE_SIZE && x > left - 134 && x < left + 428));
+                assert.ok(!crates.some(({ x, y }) => y === row * TILE_SIZE && x > left - 137 && x < left + 459));
             });
         });
     });

@@ -7,6 +7,7 @@ import { Player } from './player';
 
 const DEFAULT_ANIMATION_FRAMERATE = 10;
 const INVINCIBLE_DURATION = 2000;
+const WALK = 400;
 
 class Enemy extends Phaser.Sprite {
 
@@ -28,7 +29,7 @@ class Enemy extends Phaser.Sprite {
     private xMax: number;
 
     constructor(game: Phaser.Game, xMin: number, y: number, sens: number, velocity: number, texturePrefix: string) {
-        let xMax = xMin + 400;
+        let xMax = xMin + WALK;
 
         super(game, sens > 0 ? xMin : xMax, y, texturePrefix + '-walk');
         game.add.existing(this);
@@ -112,14 +113,9 @@ class Enemy extends Phaser.Sprite {
         }
 
         if (!this.playerDetected) {
-            let sens = this.scale.x;
-
-            if (sens < 0 && this.body.position.x < this.xMin) {
-                this.scale.x = 1;
-                this.body.velocity.x = this.velocity;
-            } else if (sens > 0 && this.body.position.x > this.xMax) {
-                this.scale.x = -1;
-                this.body.velocity.x = -this.velocity;
+            // The knight in front of it is not a wall
+            if (!this.isPlayerVisible()) {
+                this.walk();
             }
         } else if (Math.abs(this.x - Enemy.player.x) > 100) {
             let sens = Enemy.player.x < this.x ? -1 : 1;
@@ -133,7 +129,7 @@ class Enemy extends Phaser.Sprite {
             }
         }
 
-        if (this.isPlayerVisible() && Enemy.player.alive) {
+        if (this.isPlayerVisible()) {
 
             if (!this.playerDetected) {
                 this.body.velocity.x = this.scale.x * this.velocity * 2;
@@ -173,7 +169,8 @@ class Enemy extends Phaser.Sprite {
     }
 
     private isPlayerVisible(): boolean {
-        return ((Enemy.player.x < this.x && this.scale.x < 0) || (Enemy.player.x > this.x && this.scale.x > 0)) &&
+        return Enemy.player.alive &&
+            ((Enemy.player.x < this.x && this.scale.x < 0) || (Enemy.player.x > this.x && this.scale.x > 0)) &&
             Math.abs(Enemy.player.y - this.y) <= 200 &&
             Math.abs(this.x - Enemy.player.x) < 500;
     }
@@ -198,6 +195,27 @@ class Enemy extends Phaser.Sprite {
             this.animations.play(name);
             this.currentMove = name;
         }
+    }
+
+    /** Back and forth, from the wall or the crate that stops it if there is one. */
+    private walk(): void {
+        const { blocked, position, touching, velocity } = this.body;
+
+        if (this.scale.x < 0 && (blocked.left || touching.left)) {
+            this.xMin = position.x;
+            this.xMax = this.xMin + WALK;
+            this.scale.x = 1;
+        } else if (this.scale.x > 0 && (blocked.right || touching.right)) {
+            this.xMax = position.x;
+            this.xMin = this.xMax - WALK;
+            this.scale.x = -1;
+        } else if (position.x < this.xMin) {
+            this.scale.x = 1;
+        } else if (position.x > this.xMax) {
+            this.scale.x = -1;
+        }
+
+        velocity.x = this.scale.x * this.velocity;
     }
 
     private updateHealthBarPosition(): void {
