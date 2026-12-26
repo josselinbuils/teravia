@@ -4,6 +4,7 @@ import * as Phaser from 'phaser-ce';
 
 const FONT = '"New Rocker"';
 const INK = '#1a1d1e';
+const PAPER = '#f3e6c8';
 
 // Phaser measures a font by reading the pixels of a canvas, which some browsers fill with noise
 // against fingerprinting: the text then lands far too low
@@ -21,4 +22,4 @@ function loadFont(): Promise<any> {
     return (<any> document).fonts.load(`30px ${FONT}`);
 }
 
-export { FONT, INK, loadFont };
+export { FONT, INK, loadFont, PAPER };

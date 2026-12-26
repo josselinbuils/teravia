@@ -8,7 +8,8 @@ import { Knight } from './knight';
 import { Level1 } from './level1';
 import { Player } from './player';
 import { Enemy } from './enemy';
-import { FONT, INK, loadFont } from './text';
+import { SoundButton } from './soundButton';
+import { FONT, INK, loadFont, PAPER } from './text';
 import { TitleScreen } from './titleScreen';
 
 const WIDTH = 1365;
@@ -26,6 +27,7 @@ class Teravia {
     private loadingBar: Phaser.Graphics;
     private objective: { icon: Phaser.Sprite, text: Phaser.Text };
     private player: Player;
+    private soundButton: SoundButton;
     private startTime: number;
 
     constructor() {
@@ -126,13 +128,21 @@ class Teravia {
             }
         }, this);
 
+        let mKey = this.game.input.keyboard.addKey(Phaser.Keyboard.M);
+        mKey.onDown.add(() => this.soundButton.toggle(), this);
+
         let enterKey = this.game.input.keyboard.addKey(Phaser.Keyboard.ENTER);
         enterKey.onDown.add(() => this.closeTitleScreen(), this);
-        this.game.input.onDown.add(() => this.closeTitleScreen(), this);
+        this.game.input.onDown.add((pointer: Phaser.Pointer) => {
+            // The sound button is the only target
+            if (!pointer.targetObject) {
+                this.closeTitleScreen();
+            }
+        }, this);
 
         this.objective = {
             icon: this.game.add.sprite(212, 4, 'cat-walk'),
-            text: this.game.add.text(190, 8, '', { fill: '#f3e6c8', font: `30px ${FONT}` })
+            text: this.game.add.text(190, 8, '', { fill: PAPER, font: `30px ${FONT}` })
         };
         this.objective.icon.scale.set(0.45);
         this.objective.icon.fixedToCamera = true;
@@ -143,6 +153,7 @@ class Teravia {
 
         if (!this.introShown) {
             this.introShown = true;
+            this.soundButton = new SoundButton(this.game);
 
             // The title screen does not wait for the music
             this.game.load.audio('music', 'assets/audio/levels/level1.mp3');
@@ -246,6 +257,8 @@ class Teravia {
             line,
             title
         });
+        // Above the title screen
+        this.game.stage.addChild(this.soundButton);
         this.game.paused = true;
 
         this.closeTitleScreen = () => {

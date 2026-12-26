@@ -2,26 +2,18 @@ import 'pixi';
 import 'p2';
 import * as Phaser from 'phaser-ce';
 
-import { FONT } from './text';
+import { addKeyCap } from './keyCap';
+import { FONT, INK, PAPER } from './text';
 
 const CATS = 7;
 const GROUND_HEIGHT = 128;
-const INK = '#1a1d1e';
-const KEY_HEIGHT = 44;
 const MOON = { width: 330, x: 680, y: 275 };
-const PAPER = '#f3e6c8';
-
-const ARROWS = {
-    left: [-9, 0, 7, -10, 7, 10],
-    right: [9, 0, -7, -10, -7, 10],
-    up: [0, -9, -10, 7, 10, 7]
-};
 
 interface TitleScreenOptions {
     /** What a click or Enter does. */
     action: string;
     catsLeft: number;
-    /** Keys, a name of ARROWS or a text, and what they do. */
+    /** Keys, see addKeyCap(), and what they do. */
     controls: [string[], string][];
     knight: 'dead' | 'idle';
     line: string;
@@ -69,35 +61,13 @@ class TitleScreen extends Phaser.Group {
         let x = 0;
 
         controls.forEach(([keys, action]) => {
-            keys.forEach(key => x += this.addKey(row, x, key) + 6);
+            keys.forEach(key => x += addKeyCap(row, x, key) + 6);
             const text = this.addText(x + 6, 0, action, 28, PAPER, row);
             text.anchor.x = 0;
             x += text.width + 50;
         });
 
         row.position.set(Math.round((this.game.width - x + 50) / 2), y);
-    }
-
-    /** Returns the width of the key. */
-    private addKey(row: Phaser.Group, x: number, key: string): number {
-        const graphics = this.game.add.graphics(x, 0, row);
-        const arrow = ARROWS[key];
-        const text = arrow ? null : this.addText(0, 0, key, 24, INK, row);
-        const width = Math.max(KEY_HEIGHT, text ? Math.ceil(text.width) + 28 : 0);
-
-        graphics.beginFill(0x9c8a63);
-        graphics.drawRoundedRect(0, -KEY_HEIGHT / 2, width, KEY_HEIGHT + 5, 8);
-        graphics.beginFill(0xf3e6c8);
-        graphics.drawRoundedRect(0, -KEY_HEIGHT / 2, width, KEY_HEIGHT, 8);
-
-        if (arrow) {
-            graphics.beginFill(0x1a1d1e);
-            graphics.drawPolygon(arrow.map((value, i) => i % 2 ? value : value + width / 2));
-        } else {
-            text.x = x + width / 2;
-        }
-
-        return width;
     }
 
     private addText(x: number, y: number, text: string, size: number, fill: string, group: Phaser.Group = this): Phaser.Text {

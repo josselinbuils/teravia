@@ -9,6 +9,7 @@ Kill all the cats to open the way out, at the far right of the level.
 - Left / Right: run
 - Up: jump, twice to jump higher
 - Space: sword, breaks crates too
+- M: sound off and on
 - F: full screen
 - Enter: start, try again
 
