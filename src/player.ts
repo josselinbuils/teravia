@@ -89,6 +89,16 @@ class Player extends Phaser.Sprite {
         return false;
     }
 
+    /** Once per jump, without any effect on its course. */
+    attackInAir(): boolean {
+        if (this.alive && this.currentMove !== 'jump-attack') {
+            this.setAnimation('jump-attack');
+            this.sounds.attack.play();
+            return true;
+        }
+        return false;
+    }
+
     canHurt(target: Phaser.Sprite, reach = 80): boolean {
         let distance = this.game.physics.arcade.distanceBetween(this, target, false, true);
         return distance < reach &&
@@ -117,6 +127,10 @@ class Player extends Phaser.Sprite {
 
     isAttacking(): boolean {
         return this.isPlaying('attack');
+    }
+
+    isAttackingInAir(): boolean {
+        return this.isPlaying('jump-attack');
     }
 
     isJumping(): boolean {

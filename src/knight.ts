@@ -11,6 +11,7 @@ class Knight extends Player {
         game.load.atlasJSONHash('knight-dead', 'assets/sprites/knight/dead.png', 'assets/sprites/knight/dead.json');
         game.load.atlasJSONHash('knight-idle', 'assets/sprites/knight/idle.png', 'assets/sprites/knight/idle.json');
         game.load.atlasJSONHash('knight-jump', 'assets/sprites/knight/jump.png', 'assets/sprites/knight/jump.json');
+        game.load.atlasJSONHash('knight-jump-attack', 'assets/sprites/knight/jump-attack.png', 'assets/sprites/knight/jump-attack.json');
         game.load.atlasJSONHash('knight-run', 'assets/sprites/knight/run.png', 'assets/sprites/knight/run.json');
         game.load.audio('knight-attack', 'assets/audio/knight/attack.wav');
     }
@@ -31,6 +32,8 @@ class Knight extends Player {
                 f = 0;
             }
         }, this);
+
+        this.animations.add('jump-attack', null, 40);
 
         this.animations.getAnimation('dead').speed = 10;
         this.animations.getAnimation('idle').speed = 10;

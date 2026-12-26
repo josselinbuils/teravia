@@ -15,9 +15,12 @@ import { TitleScreen } from './titleScreen';
 const WIDTH = 1365;
 const HEIGHT = 768;
 const TILE_BIAS = 32;
-const CRATE_REACH = 110;
+// For a crate, or for the cat under the feet of the knight
+const LONG_REACH = 110;
 
 class Teravia {
+    /** An attack in the air that has not touched anything yet. */
+    private airStrike = false;
     private closeTitleScreen: () => void = _.noop;
     private cursors: Phaser.CursorKeys;
     private enemies: Phaser.Group;
@@ -113,18 +116,13 @@ class Teravia {
 
         let spaceKey = this.game.input.keyboard.addKey(Phaser.Keyboard.SPACEBAR);
         spaceKey.onDown.add(() => {
-            if (!this.game.paused && this.player.attack()) {
-                this.enemies.forEach(function (enemy) {
-                    if (enemy.alive && this.player.canHurt(enemy)) {
-                        enemy.hurt();
-                    }
-                }, this);
-                this.level.crates.forEachAlive(crate => {
-                    if (this.player.canHurt(crate, CRATE_REACH)) {
-                        this.level.breakCrate(crate);
-                    }
-                }, this);
-                this.updateObjective();
+            if (this.game.paused) {
+                return;
+            }
+            if (this.player.isJumping()) {
+                this.airStrike = this.player.attackInAir() || this.airStrike;
+            } else if (this.player.attack()) {
+                this.strike();
             }
         }, this);
 
@@ -179,6 +177,11 @@ class Teravia {
 
         if (this.player.alive) {
             this.enemies.forEach(enemy => enemy.alive && this.game.physics.arcade.collide(this.player, enemy), this);
+
+            // Hits as soon as something is within reach. Before the moves, which end the attack of a knight that lands
+            if (this.airStrike && player.isAttackingInAir()) {
+                this.airStrike = !this.strike(LONG_REACH);
+            }
 
             let move = false;
 
@@ -269,6 +272,18 @@ class Teravia {
             (<any> this.game.sound).resumeWebAudio();
             onClose();
         };
+    }
+
+    /** Hurts the cats and breaks the crates within reach. Returns whether there were any. */
+    private strike(catReach?: number): boolean {
+        const cats = this.enemies.filter(cat => cat.alive && this.player.canHurt(cat, catReach)).list;
+        const crates = this.level.crates.filter(crate => crate.alive && this.player.canHurt(crate, LONG_REACH)).list;
+
+        cats.forEach(cat => cat.hurt());
+        crates.forEach(crate => this.level.breakCrate(crate));
+        this.updateObjective();
+
+        return cats.length + crates.length > 0;
     }
 
     private updateObjective(): void {
