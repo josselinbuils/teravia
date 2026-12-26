@@ -16,7 +16,8 @@ interface TitleScreenOptions {
     /** Keys, see addKeyCap(), and what they do. */
     controls: [string[], string][];
     knight: 'dead' | 'idle';
-    line: string;
+    /** What the moon tells under the title. */
+    lines: string[];
     title: string;
 }
 
@@ -27,7 +28,7 @@ class TitleScreen extends Phaser.Group {
         game.load.image('grass', 'assets/images/tiles/Tile (2).png');
     }
 
-    constructor(game: Phaser.Game, { action, catsLeft, controls, knight, line, title }: TitleScreenOptions) {
+    constructor(game: Phaser.Game, { action, catsLeft, controls, knight, lines, title }: TitleScreenOptions) {
         // On the stage, so that the camera does not move it
         super(game, null, 'titleScreen', true);
 
@@ -44,7 +45,7 @@ class TitleScreen extends Phaser.Group {
 
         const titleText = this.addText(MOON.x, MOON.y, title, 104, INK);
         titleText.scale.set(Math.min(1, MOON.width / titleText.width));
-        this.addText(MOON.x, MOON.y + 80, line, 30, INK);
+        lines.forEach((line, i) => this.addText(MOON.x, MOON.y + 80 + i * 40, line, 30, INK));
         this.addText(MOON.x, MOON.y + 225, `Click or press Enter to ${action}`, 46, PAPER);
 
         this.addControls(controls, ground + 76);

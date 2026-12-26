@@ -9,6 +9,7 @@ import { Level1 } from './level1';
 import { Player } from './player';
 import { Enemy } from './enemy';
 import { SoundButton } from './soundButton';
+import { load, save } from './storage';
 import { FONT, INK, loadFont, PAPER } from './text';
 import { TitleScreen } from './titleScreen';
 
@@ -17,10 +18,12 @@ const HEIGHT = 768;
 const TILE_BIAS = 32;
 // For a crate, or for the cat under the feet of the knight
 const LONG_REACH = 110;
+const BEST_TIME_KEY = 'teravia-best-time-1';
 
 class Teravia {
     /** An attack in the air that has not touched anything yet. */
     private airStrike = false;
+    private clock: Phaser.Text;
     private closeTitleScreen: () => void = _.noop;
     private cursors: Phaser.CursorKeys;
     private enemies: Phaser.Group;
@@ -138,15 +141,21 @@ class Teravia {
             }
         }, this);
 
+        const textStyle = { fill: PAPER, font: `30px ${FONT}` };
+
         this.objective = {
             icon: this.game.add.sprite(212, 4, 'cat-walk'),
-            text: this.game.add.text(190, 8, '', { fill: PAPER, font: `30px ${FONT}` })
+            text: this.game.add.text(190, 8, '', textStyle)
         };
         this.objective.icon.scale.set(0.45);
         this.objective.icon.fixedToCamera = true;
         this.objective.text.fixedToCamera = true;
         this.updateObjective();
 
+        // At the left of the sound button
+        this.clock = this.game.add.text(WIDTH - 135, 36, '', textStyle);
+        this.clock.anchor.set(1, 0.5);
+        this.clock.fixedToCamera = true;
         this.startTime = this.game.time.events.ms;
 
         if (!this.introShown) {
@@ -158,7 +167,10 @@ class Teravia {
             this.game.load.onLoadComplete.addOnce(() => this.level.playMusic());
             this.game.load.start();
 
-            this.showTitleScreen('Teravia', 'Kill the cats and get out', 'start', _.noop, [
+            const best = this.getBestTime();
+            const lines = ['Kill the cats and get out', ...(best ? [`Best: ${best} s`] : [])];
+
+            this.showTitleScreen('Teravia', lines, 'start', _.noop, [
                 [['left', 'right'], 'run'],
                 [['up'], 'jump, twice to go higher'],
                 [['Space'], 'hit'],
@@ -170,6 +182,8 @@ class Teravia {
     update(): void {
         let cursors = this.cursors,
             player = this.player;
+
+        this.clock.text = `${this.getSeconds()} s`;
 
         this.game.physics.arcade.collide(this.player, this.level.ground);
         this.game.physics.arcade.collide(this.enemies, this.level.ground);
@@ -228,12 +242,21 @@ class Teravia {
         this.game.sound.removeAll();
     }
 
+    /** In seconds, undefined for a level never finished. */
+    private getBestTime(): number {
+        return Number(load(BEST_TIME_KEY)) || undefined;
+    }
+
     private getCatsLeft(): number {
         return this.enemies.filter(enemy => enemy.alive).total;
     }
 
+    private getSeconds(): number {
+        return Math.floor((this.game.time.events.ms - this.startTime) / 1000);
+    }
+
     private lose(): void {
-        this.showTitleScreen('You died', '', 'try again', () => this.game.state.restart());
+        this.showTitleScreen('You died', [], 'try again', () => this.game.state.restart());
     }
 
     private setMaxDimensions() {
@@ -247,7 +270,7 @@ class Teravia {
 
     private showTitleScreen(
         title: string,
-        line: string,
+        lines: string[],
         action: string,
         onClose: () => void,
         controls: [string[], string][] = []
@@ -257,7 +280,7 @@ class Teravia {
             catsLeft: this.getCatsLeft(),
             controls,
             knight: this.player.alive ? 'idle' : 'dead',
-            line,
+            lines,
             title
         });
         // Above the title screen
@@ -296,9 +319,16 @@ class Teravia {
     }
 
     private win(): void {
-        const seconds = Math.round((this.game.time.events.ms - this.startTime) / 1000);
+        const seconds = this.getSeconds();
+        const best = this.getBestTime();
+        const isRecord = !(best <= seconds);
 
-        this.showTitleScreen('You got out', `in ${seconds} seconds`, 'play again', () => this.game.state.restart());
+        if (isRecord) {
+            save(BEST_TIME_KEY, `${seconds}`);
+        }
+
+        const lines = [`in ${seconds} seconds`, isRecord ? 'New record' : `Best: ${best} s`];
+        this.showTitleScreen('You got out', lines, 'play again', () => this.game.state.restart());
     }
 }
 

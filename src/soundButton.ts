@@ -3,12 +3,13 @@ import 'p2';
 import * as Phaser from 'phaser-ce';
 
 import { addKeyCap } from './keyCap';
+import { load, save } from './storage';
 
 const STORAGE_KEY = 'teravia-muted';
 
 /** Speaker with its key, which turns the sound off and on. */
 class SoundButton extends Phaser.Group {
-    private muted = false;
+    private muted = load(STORAGE_KEY) === 'true';
     private speaker: Phaser.Graphics;
 
     constructor(game: Phaser.Game) {
@@ -26,12 +27,6 @@ class SoundButton extends Phaser.Group {
         (<any> this.speaker).noPause = true;
         this.speaker.events.onInputDown.add(this.toggle, this);
 
-        try {
-            this.muted = localStorage.getItem(STORAGE_KEY) === 'true';
-        } catch {
-            // The storage is not available
-        }
-
         // Phaser also mutes a paused game, and forgets a change made meanwhile
         game.onResume.add(this.applyChoice, this);
         this.applyChoice();
@@ -40,13 +35,7 @@ class SoundButton extends Phaser.Group {
 
     toggle(): void {
         this.muted = !this.muted;
-
-        try {
-            localStorage.setItem(STORAGE_KEY, `${this.muted}`);
-        } catch {
-            // The storage is not available
-        }
-
+        save(STORAGE_KEY, `${this.muted}`);
         this.applyChoice();
         this.draw();
     }
