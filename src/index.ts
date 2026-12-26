@@ -65,9 +65,10 @@ class Teravia {
 
         this.game.scale.scaleMode = Phaser.ScaleManager.SHOW_ALL;
         this.game.scale.fullScreenScaleMode = Phaser.ScaleManager.SHOW_ALL;
+        // Like the sky, around the game when the screen is not as wide or as high
+        this.game.scale.onFullScreenInit.add((scale, { targetElement }) => targetElement.style.background = INK);
         this.game.scale.pageAlignHorizontally = true;
         this.game.scale.pageAlignVertically = true;
-        this.game.scale.setResizeCallback(this.setMaxDimensions, this);
         // The title screen pauses the game, which then fits the window at this pace only
         this.game.scale.trackParentInterval = 100;
     }
@@ -311,15 +312,6 @@ class Teravia {
             knight.x += this.level.stop(enemy);
             cat.x += this.level.stop(this.player);
         }
-    }
-
-    private setMaxDimensions() {
-        const gameRatio = this.game.scale.sourceAspectRatio;
-        const screenRatio = window.innerWidth / window.innerHeight;
-        const scaleToWidth = screenRatio < gameRatio;
-        const maxWidth = Math.min(scaleToWidth ? window.innerWidth : window.innerHeight * gameRatio, WIDTH);
-        const maxHeight = Math.min(scaleToWidth ? window.innerWidth / gameRatio : window.innerHeight, HEIGHT);
-        this.game.scale.setMinMax(0, 0, maxWidth, maxHeight);
     }
 
     /** The title screen of a level that has not started yet. */
