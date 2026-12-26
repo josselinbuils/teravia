@@ -8,7 +8,7 @@ import { Knight } from './knight';
 import { Level1 } from './level1';
 import { Player } from './player';
 import { Enemy } from './enemy';
-import { FONT, loadFont } from './text';
+import { FONT, INK, loadFont } from './text';
 import { TitleScreen } from './titleScreen';
 
 const WIDTH = 1365;
@@ -23,6 +23,7 @@ class Teravia {
     private game: Phaser.Game;
     private introShown = false;
     private level: Level1;
+    private loadingBar: Phaser.Graphics;
     private objective: { icon: Phaser.Sprite, text: Phaser.Text };
     private player: Player;
     private startTime: number;
@@ -31,11 +32,27 @@ class Teravia {
         this.game = new Phaser.Game(WIDTH, HEIGHT, Phaser.AUTO, 'content', this);
     }
 
+    init(): void {
+        this.game.stage.backgroundColor = INK;
+
+        this.game.scale.scaleMode = Phaser.ScaleManager.SHOW_ALL;
+        this.game.scale.fullScreenScaleMode = Phaser.ScaleManager.SHOW_ALL;
+        this.game.scale.pageAlignHorizontally = true;
+        this.game.scale.pageAlignVertically = true;
+        this.game.scale.setResizeCallback(this.setMaxDimensions, this);
+        // The title screen pauses the game, which then fits the window at this pace only
+        this.game.scale.trackParentInterval = 100;
+    }
+
     preload(): void {
         // Already loaded when the level restarts
         if (this.game.cache.checkImageKey('background')) {
             return;
         }
+
+        this.loadingBar = this.game.add.graphics(WIDTH / 2 - 150, HEIGHT / 2);
+        this.loadingBar.beginFill(0xf3e6c8);
+        this.loadingBar.drawRect(0, 0, 300, 6);
 
         Cat.loadAssets(this.game);
         Level1.loadAssets(this.game);
@@ -43,7 +60,13 @@ class Teravia {
         TitleScreen.loadAssets(this.game);
     }
 
+    loadUpdate(): void {
+        this.loadingBar.scale.x = this.game.load.progress / 100;
+    }
+
     create(): void {
+        this.loadingBar.destroy();
+
         this.game.physics.startSystem(Phaser.Physics.ARCADE);
 
         // TILE_BIAS is an unknown property
@@ -71,14 +94,6 @@ class Teravia {
         this.game.camera.follow(this.player);
 
         this.game.physics.arcade.gravity.y = 3000;
-
-        this.game.scale.scaleMode = Phaser.ScaleManager.SHOW_ALL;
-        this.game.scale.fullScreenScaleMode = Phaser.ScaleManager.SHOW_ALL;
-        this.game.scale.pageAlignHorizontally = true;
-        this.game.scale.pageAlignVertically = true;
-        this.game.scale.setResizeCallback(this.setMaxDimensions, this);
-        // The title screen pauses the game, which then fits the window at this pace only
-        this.game.scale.trackParentInterval = 100;
 
         this.game.input.mspointer.capture = false;
 
@@ -128,6 +143,12 @@ class Teravia {
 
         if (!this.introShown) {
             this.introShown = true;
+
+            // The title screen does not wait for the music
+            this.game.load.audio('music', 'assets/audio/levels/level1.mp3');
+            this.game.load.onLoadComplete.addOnce(() => this.level.playMusic());
+            this.game.load.start();
+
             this.showTitleScreen('Teravia', 'Kill the cats and get out', 'start', _.noop, [
                 [['left', 'right'], 'run'],
                 [['up'], 'jump, twice to go higher'],

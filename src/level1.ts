@@ -12,7 +12,6 @@ class Level1 {
     private crateDebris: Phaser.Particles.Arcade.Emitter;
 
     static loadAssets(game: Phaser.Game) {
-        game.load.audio('music', 'assets/audio/levels/level1.mp3');
         game.load.image('background', 'assets/images/BG_resize.png');
         game.load.image('tileset', 'assets/images/tiles/tileset.png');
         game.load.image('Bone (1)', 'assets/images/tiles/Bone (1).png');
@@ -31,12 +30,9 @@ class Level1 {
         game.load.tilemap('map', 'assets/tilemaps/tilemap.json', null, Phaser.Tilemap.TILED_JSON);
     }
 
-    constructor(game: Phaser.Game) {
+    constructor(private game: Phaser.Game) {
 
-        let music = game.add.audio('music');
-        music.loop = true;
-        music.volume = 0.3;
-        music.play();
+        this.playMusic();
 
         let background = game.add.tileSprite(0, 0, WIDTH, HEIGHT, 'background');
         background.fixedToCamera = true;
@@ -93,6 +89,13 @@ class Level1 {
         this.crateDebris.position.set(crate.centerX, crate.centerY);
         this.crateDebris.explode(1000, 10);
         crate.kill();
+    }
+
+    /** Does nothing until the music is loaded. */
+    playMusic(): void {
+        if (this.game.cache.checkSoundKey('music')) {
+            this.game.add.audio('music', 0.3, true).play();
+        }
     }
 }
 
