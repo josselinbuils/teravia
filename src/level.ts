@@ -2,36 +2,42 @@ import 'pixi';
 import 'p2';
 import * as Phaser from 'phaser-ce';
 
-import { LevelOptions } from './generateLevel';
+import { FIRST_OBJECT, LevelOptions } from './generateLevel';
+import { Setting } from './settings';
 
 const WIDTH = 1365;
 const HEIGHT = 768;
 const FIRST_MAP = 'tilemap';
 const GENERATED_MAP = 'generated-tilemap';
+const BONES = ['Bone (1)', 'Bone (2)', 'Bone (3)', 'Bone (4)'];
 
 class Level {
     crates: Phaser.Group;
     ground: Phaser.TilemapLayer;
 
+    /** Whose pictures are loaded. */
+    static setting: Setting;
+
     private crateDebris: Phaser.Particles.Arcade.Emitter;
 
     static loadAssets(game: Phaser.Game) {
-        game.load.image('background', 'assets/images/BG_resize.png');
-        game.load.image('tileset', 'assets/images/tiles/tileset.png');
-        game.load.image('Bone (1)', 'assets/images/tiles/Bone (1).png');
-        game.load.image('Bone (2)', 'assets/images/tiles/Bone (2).png');
-        game.load.image('Bone (3)', 'assets/images/tiles/Bone (3).png');
-        game.load.image('Bone (4)', 'assets/images/tiles/Bone (4).png');
-        game.load.image('ArrowSign', 'assets/images/objects/ArrowSign.png');
-        game.load.image('Bush (1)', 'assets/images/objects/Bush (1).png');
-        game.load.image('Bush (2)', 'assets/images/objects/Bush (2).png');
-        game.load.image('Crate', 'assets/images/objects/Crate.png');
-        game.load.image('DeadBush', 'assets/images/objects/DeadBush.png');
-        game.load.image('Skeleton', 'assets/images/objects/Skeleton.png');
-        game.load.image('TombStone (1)', 'assets/images/objects/TombStone (1).png');
-        game.load.image('TombStone (2)', 'assets/images/objects/TombStone (2).png');
-        game.load.image('Tree', 'assets/images/objects/Tree.png');
+        BONES.forEach(name => game.load.image(name, `assets/images/tiles/${name}.png`));
         game.load.tilemap(FIRST_MAP, 'assets/tilemaps/tilemap.json', null, Phaser.Tilemap.TILED_JSON);
+    }
+
+    /** In the place of the pictures of another setting, which nothing must show any more. */
+    static loadSetting(game: Phaser.Game, setting: Setting) {
+        if (setting === Level.setting) {
+            return;
+        }
+
+        const { folder, objects } = setting;
+        Level.setting = setting;
+
+        game.load.image('background', `${folder}/BG_resize.png`);
+        game.load.image('tileset', `${folder}/tiles/tileset.png`);
+        game.load.image('grass', `${folder}/tiles/Tile (2).png`);
+        objects.forEach(([name]) => game.load.image(name, `${folder}/objects/${name}.png`));
     }
 
     constructor(private game: Phaser.Game, generatedMap?: LevelOptions['map']) {
@@ -49,32 +55,15 @@ class Level {
 
         let map = game.add.tilemap(generatedMap ? GENERATED_MAP : FIRST_MAP);
 
-        map.addTilesetImage('tileset');
-        map.addTilesetImage('Bone (1)');
-        map.addTilesetImage('Bone (2)');
-        map.addTilesetImage('Bone (3)');
-        map.addTilesetImage('Bone (4)');
-        map.addTilesetImage('ArrowSign');
-        map.addTilesetImage('Bush (1)');
-        map.addTilesetImage('Bush (2)');
-        map.addTilesetImage('Crate');
-        map.addTilesetImage('DeadBush');
-        map.addTilesetImage('Skeleton');
-        map.addTilesetImage('TombStone (1)');
-        map.addTilesetImage('TombStone (2)');
-        map.addTilesetImage('Tree');
-
-        map.createFromObjects('background', 21, 'Tree');
-        map.createFromObjects('background', 22, 'Skeleton');
-        map.createFromObjects('background', 23, 'ArrowSign');
-        map.createFromObjects('background', 24, 'Bush (1)');
-        map.createFromObjects('background', 25, 'Bush (2)');
-        map.createFromObjects('background', 26, 'TombStone (1)');
-        map.createFromObjects('background', 27, 'TombStone (2)');
-        map.createFromObjects('background', 29, 'DeadBush');
+        ['tileset', ...BONES].forEach(name => map.addTilesetImage(name));
 
         this.crates = game.add.physicsGroup();
-        map.createFromObjects('background', 28, 'Crate', undefined, true, false, this.crates);
+
+        Level.setting.objects.forEach(([name], i) => map.createFromObjects('background', FIRST_OBJECT + i, name,
+            undefined, true, false, name === 'Crate' ? this.crates : undefined));
+
+        // Above the other objects
+        game.world.bringToTop(this.crates);
         this.crates.setAll('body.immovable', true);
         this.crates.setAll('body.moves', false);
 

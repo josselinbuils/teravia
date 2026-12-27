@@ -2,21 +2,22 @@ import 'pixi';
 import 'p2';
 import * as Phaser from 'phaser-ce';
 
+import { Enemy } from './enemy';
 import { addKeyCap, KEY_SIZE } from './keyCap';
 import { FONT, INK, PAPER } from './text';
 
 const GROUND_HEIGHT = 128;
 const MOON = { width: 330, x: 680, y: 275 };
-const CATS = { gap: 72, right: 1282, width: 860 };
+const ENEMIES = { gap: 72, right: 1282, width: 860 };
 
 export interface TitleScreenOptions {
     /** What a click or Enter does. */
     action: string;
-    /** Of the level, dead or alive. */
-    cats: number;
-    catsLeft: number;
     /** Keys, see addKeyCap(), and what they do. */
     controls: [string[], string][];
+    /** Of the level, dead or alive. */
+    enemies: Enemy[];
+    isDay: boolean;
     knight: 'dead' | 'idle';
     /** The one that a click or Enter starts. */
     level: number;
@@ -28,35 +29,31 @@ export interface TitleScreenOptions {
     title: string;
 }
 
-/** Shown over the paused game, with the cats that are still alive. */
+/** Shown over the paused game, with the enemies that are still alive. */
 class TitleScreen extends Phaser.Group {
-
-    static loadAssets(game: Phaser.Game): void {
-        game.load.image('grass', 'assets/images/tiles/Tile (2).png');
-    }
 
     constructor(game: Phaser.Game, options: TitleScreenOptions) {
         // On the stage, so that the camera does not move it
         super(game, null, 'titleScreen', true);
 
-        const { action, cats, catsLeft, controls, knight, lines, title } = options;
+        const { action, controls, enemies, isDay, knight, lines, title } = options;
         const ground = game.height - GROUND_HEIGHT;
-        const gap = Math.min(CATS.gap, CATS.width / cats);
+        const gap = Math.min(ENEMIES.gap, ENEMIES.width / enemies.length);
 
         this.create(0, 0, 'background');
         game.add.tileSprite(0, ground, game.width, GROUND_HEIGHT, 'grass', null, this);
         this.addCharacter(330, ground, `knight-${knight}`, knight === 'dead' ? 9 : 0);
 
-        for (let i = 0; i < cats; i++) {
-            const x = CATS.right - (cats - 1 - i) * gap;
-            const isAlive = i < catsLeft;
-            this.addCharacter(x, ground, isAlive ? 'cat-walk' : 'cat-dead', isAlive ? i : 9).scale.x = -1;
-        }
+        [...enemies.filter(({ alive }) => alive), ...enemies.filter(({ alive }) => !alive)].forEach((enemy, i) => {
+            const x = ENEMIES.right - (enemies.length - 1 - i) * gap;
+            const key = `${enemy.texturePrefix}-${enemy.alive ? 'walk' : 'dead'}`;
+            this.addCharacter(x, ground, key, enemy.alive ? i % 10 : 9).scale.x = -1;
+        });
 
         const titleText = this.addText(MOON.x, MOON.y, title, 104, INK);
         titleText.scale.set(Math.min(1, MOON.width / titleText.width));
         lines.forEach((line, i) => this.addText(MOON.x, MOON.y + 80 + i * 40, line, 30, INK));
-        this.addText(MOON.x, MOON.y + 225, `Click or press Enter to ${action}`, 46, PAPER);
+        this.addText(MOON.x, MOON.y + 225, `Click or press Enter to ${action}`, 46, isDay ? INK : PAPER);
 
         this.addLevel(options);
         this.addControls(controls, ground + 76);

@@ -29,6 +29,11 @@ class SoundButton extends Phaser.Group {
         this.draw();
     }
 
+    /** Dark over a light sky. */
+    setDark(isDark: boolean): void {
+        this.speaker.tint = isDark ? 0x1a1d1e : 0xffffff;
+    }
+
     toggle(): void {
         this.muted = !this.muted;
         save(STORAGE_KEY, `${this.muted}`);

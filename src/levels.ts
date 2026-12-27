@@ -1,4 +1,5 @@
 import { generateLevel, LevelOptions } from './generateLevel';
+import { getSetting } from './settings';
 
 const FIRST_LEVEL: LevelOptions = {
     cats: [
@@ -11,11 +12,12 @@ const FIRST_LEVEL: LevelOptions = {
         [4680, 548, 1]
     ],
     catVelocity: 100,
-    start: 542
+    start: 542,
+    zombies: []
 };
 
 function getLevel(level: number): LevelOptions {
-    return level === 1 ? FIRST_LEVEL : generateLevel(level);
+    return level === 1 ? FIRST_LEVEL : generateLevel(level, getSetting(level).objects);
 }
 
 export { getLevel };

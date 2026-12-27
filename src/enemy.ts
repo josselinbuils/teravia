@@ -9,33 +9,39 @@ const DEFAULT_ANIMATION_FRAMERATE = 10;
 const INVINCIBLE_DURATION = 2000;
 const WALK = 400;
 
-class Enemy extends Phaser.Sprite {
+abstract class Enemy extends Phaser.Sprite {
+
+    protected static player: Player;
 
     sounds: {
         die: Phaser.Sound,
         playerDetected: Phaser.Sound
     };
+    /** Start of the names of its textures. */
+    readonly texturePrefix: string;
 
-    private static player: Player;
+    /** After the knight, the speed being a number of times the one of its walk. */
+    protected chaseAnimation = 'run';
+    protected chaseSpeed = 2;
+    protected currentMove: string;
+    /** What a hit takes from a life of 100. */
+    protected wound = 100 / 3;
 
-    private currentMove: string;
+    private blood: Phaser.Sprite;
     private healthBar: HealthBar;
     private life: number;
     private playerDetected: boolean;
-    private texturePrefix: string;
     private velocity: number;
     private visibleTimeout: Phaser.TimerEvent;
     private xMin: number;
     private xMax: number;
 
     constructor(game: Phaser.Game, xMin: number, y: number, sens: number, velocity: number, texturePrefix: string) {
-        let xMax = xMin + WALK;
-
-        super(game, sens > 0 ? xMin : xMax, y, texturePrefix + '-walk');
+        super(game, sens > 0 ? xMin : xMin + WALK, y, texturePrefix + '-walk');
         game.add.existing(this);
 
         this.xMin = xMin;
-        this.xMax = xMax;
+        this.xMax = xMin + WALK;
         this.velocity = velocity;
 
         this.playerDetected = false;
@@ -65,7 +71,18 @@ class Enemy extends Phaser.Sprite {
 
         this.life = 100;
 
+        this.blood = game.add.sprite(0, 0, 'blood');
+        this.blood.anchor.x = 0.5;
+        this.blood.visible = false;
+
+        let bloodAnim = this.blood.animations.add('blood', null, 10);
+        bloodAnim.onComplete.add(() => this.blood.visible = false, this);
+
         this.setAnimation('walk');
+    }
+
+    static loadAssets(game: Phaser.Game): void {
+        game.load.atlasJSONHash('blood', 'assets/sprites/cat/blood.png', 'assets/sprites/cat/blood.json');
     }
 
     static setPlayer(player: Player) {
@@ -73,7 +90,7 @@ class Enemy extends Phaser.Sprite {
     }
 
     hurt(level: Level): void {
-        this.life = Math.max(0, this.life - 100 / 3);
+        this.life = Math.max(0, this.life - this.wound);
 
         if (!this.healthBar) {
             this.healthBar = new HealthBar(this.game);
@@ -85,14 +102,10 @@ class Enemy extends Phaser.Sprite {
         if (this.life === 0) {
             this.kill();
         } else {
-
-            if (!this.isPlayerVisible()) {
-                this.body.velocity.x *= -1;
-                this.scale.x *= -1;
-            }
-
-            this.pushBack(level);
+            this.flinch(level);
         }
+
+        this.showBlood();
     }
 
     kill(): Phaser.Sprite {
@@ -102,6 +115,7 @@ class Enemy extends Phaser.Sprite {
         this.sounds.die.play();
         this.body.velocity.x = 0;
         this.healthBar.destroy();
+        this.updateBloodPosition(true);
         return this;
     }
 
@@ -112,6 +126,36 @@ class Enemy extends Phaser.Sprite {
             return;
         }
 
+        this.move();
+
+        if (this.healthBar) {
+            this.updateHealthBarPosition();
+        }
+
+        if (this.blood.visible) {
+            this.updateBloodPosition();
+        }
+    }
+
+    /** Called again and again while the knight is near. */
+    protected abstract attack(): void;
+
+    /** Under a hit that does not kill it. */
+    protected flinch(level: Level): void {
+        this.faceHit();
+        this.pushBack(level);
+    }
+
+    /** Turns to a knight that hits from behind. */
+    protected faceHit(): void {
+        if (!this.isPlayerVisible()) {
+            this.body.velocity.x *= -1;
+            this.scale.x *= -1;
+        }
+    }
+
+    /** Walks back and forth, or chases the knight. */
+    protected move(): void {
         if (!this.playerDetected) {
             // The knight in front of it is not a wall
             if (!this.isPlayerVisible()) {
@@ -120,20 +164,17 @@ class Enemy extends Phaser.Sprite {
         } else if (Math.abs(this.x - Enemy.player.x) > 100) {
             let sens = Enemy.player.x < this.x ? -1 : 1;
             this.scale.x = sens;
-            this.body.velocity.x = sens * this.velocity * 2;
+            this.body.velocity.x = sens * this.velocity * this.chaseSpeed;
         } else {
             this.body.velocity.x = Math.round(this.scale.x * this.velocity);
-
-            if (this.canHurtPlayer()) {
-                Enemy.player.hurt();
-            }
+            this.attack();
         }
 
         if (this.isPlayerVisible()) {
 
             if (!this.playerDetected) {
-                this.body.velocity.x = this.scale.x * this.velocity * 2;
-                this.setAnimation('run');
+                this.body.velocity.x = this.scale.x * this.velocity * this.chaseSpeed;
+                this.setAnimation(this.chaseAnimation);
                 this.sounds.playerDetected.play();
                 this.playerDetected = true;
             }
@@ -153,22 +194,9 @@ class Enemy extends Phaser.Sprite {
                 }, this);
             }
         }
-
-        if (this.healthBar) {
-            this.updateHealthBarPosition();
-        }
     }
 
-    private canHurtPlayer(): boolean {
-        let distance = this.game.physics.arcade.distanceBetween(this, Enemy.player);
-
-        return distance < 80 && (
-            (Enemy.player.x < this.x && this.scale.x < 0 && this.body.touching.left) ||
-            (Enemy.player.x > this.x && this.scale.x > 0 && this.body.touching.right)
-        );
-    }
-
-    private isPlayerVisible(): boolean {
+    protected isPlayerVisible(): boolean {
         return Enemy.player.alive &&
             ((Enemy.player.x < this.x && this.scale.x < 0) || (Enemy.player.x > this.x && this.scale.x > 0)) &&
             Math.abs(Enemy.player.y - this.y) <= 200 &&
@@ -189,12 +217,26 @@ class Enemy extends Phaser.Sprite {
         body.prev.x = body.x - step;
     }
 
-    private setAnimation(name: string): void {
+    protected setAnimation(name: string): void {
         if (this.currentMove !== name) {
             this.loadTexture(this.texturePrefix + '-' + name, 0);
             this.animations.play(name);
             this.currentMove = name;
         }
+    }
+
+    private showBlood(): void {
+        this.blood.visible = true;
+        this.updateBloodPosition();
+        this.blood.animations.stop();
+        this.blood.animations.play('blood');
+    }
+
+    private updateBloodPosition(dying = false): void {
+        let offset = dying ? 20 : 0;
+        this.blood.x = this.body.x + (this.scale.x < 0 ? 25 + offset : 30 - offset);
+        this.blood.y = this.body.y + 10;
+        this.blood.scale.x = -this.scale.x;
     }
 
     /** Back and forth, from the wall or the crate that stops it if there is one. */

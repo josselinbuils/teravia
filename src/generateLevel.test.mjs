@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { generateLevel } from './generateLevel.ts';
+import { generateLevel as generate } from './generateLevel.ts';
+import { getSetting } from './settings.ts';
 
 describe('generateLevel', () => {
     const TILE_SIZE = 128;
@@ -16,6 +17,8 @@ describe('generateLevel', () => {
     const JUMP = 800 / 60;
     const SECOND_JUMP = 1200 / 60;
     const SPEED = 700 / 60;
+
+    const generateLevel = (level) => generate(level, getSetting(level).objects);
 
     const getGrid = ({ map: { height, layers, width } }) => ({
         height,
@@ -148,15 +151,20 @@ describe('generateLevel', () => {
         });
     });
 
-    it('gives each cat flat ground to walk on, away from the knight and the crates', () => {
+    it('gives each enemy flat ground to walk on, away from the knight and the crates', () => {
         LEVELS.forEach((number) => {
             const level = generateLevel(number);
             const { isSolid } = getGrid(level);
             const crates = level.map.layers[1].objects.filter(({ gid }) => gid === 28);
 
-            assert.ok(level.cats.length >= 8, `${level.cats.length} cats in level ${number}`);
-            level.cats.forEach(([left, top]) => {
-                const row = (top + 92) / TILE_SIZE;
+            const enemies = [
+                ...level.cats.map(([left, top]) => [left, top + 92]),
+                ...level.zombies.map(([left, top]) => [left, top + 121])
+            ];
+
+            assert.ok(enemies.length >= 8, `${enemies.length} enemies in level ${number}`);
+            enemies.forEach(([left, bottom]) => {
+                const row = bottom / TILE_SIZE;
 
                 assert.ok(left >= 600);
                 // From where the body starts to where it turns around, see enemy.ts
@@ -167,6 +175,13 @@ describe('generateLevel', () => {
                 assert.ok(!crates.some(({ x, y }) => y === row * TILE_SIZE && x > left - 137 && x < left + 459));
             });
         });
+    });
+
+    it('mixes zombies with the cats from level 3 on, more and more until level 10', () => {
+        const counts = LEVELS.map((number) => generateLevel(number).zombies.length);
+
+        assert.deepEqual(counts.slice(0, 9), [0, 1, 2, 2, 3, 3, 3, 4, 4]);
+        assert.ok(counts.slice(9).every((count) => count === 4));
     });
 
     it('always makes the same level for a number', () => {

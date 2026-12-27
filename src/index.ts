@@ -8,10 +8,12 @@ import { Level } from './level';
 import { getLevel } from './levels';
 import { Player } from './player';
 import { Enemy } from './enemy';
+import { getSetting } from './settings';
 import { SoundButton } from './soundButton';
 import { load, save } from './storage';
 import { FONT, INK, loadFont, PAPER } from './text';
 import { TitleScreen, TitleScreenOptions } from './titleScreen';
+import { Zombie } from './zombie';
 
 const WIDTH = 1365;
 const HEIGHT = 768;
@@ -30,6 +32,13 @@ const CONTROLS: [string[], string][] = [
     [['Space'], 'hit'],
     [['F'], 'full screen']
 ];
+
+/** Each kind of enemy with its picture at the top of the screen, at the right of a number. */
+const COUNTERS = [
+    { kind: 'cat', left: 22, scale: 0.45, top: 4 },
+    { kind: 'zombie', left: 9, scale: 0.37, top: 1 }
+];
+const COUNTER_WIDTH = 95;
 
 /** Apart from the times of a former level 2, which some browsers still keep. */
 function getBestTimeKey(level: number): string {
@@ -50,7 +59,8 @@ class Teravia {
     /** The one that Enter starts. */
     private levelNumber = this.getLastLevel();
     private loadingBar: Phaser.Graphics;
-    private objective: { icon: Phaser.Sprite, text: Phaser.Text };
+    /** One for each of COUNTERS. */
+    private objectives: { icon: Phaser.Sprite, text: Phaser.Text }[];
     private player: Player;
     private soundButton: SoundButton;
     private startTime: number;
@@ -74,19 +84,22 @@ class Teravia {
     }
 
     preload(): void {
-        // Already loaded when the level restarts
-        if (this.game.cache.checkImageKey('background')) {
-            return;
-        }
-
         this.loadingBar = this.game.add.graphics(WIDTH / 2 - 150, HEIGHT / 2);
         this.loadingBar.beginFill(0xf3e6c8);
         this.loadingBar.drawRect(0, 0, 300, 6);
 
+        Level.loadSetting(this.game, getSetting(this.levelNumber));
+
+        // Already loaded when the level restarts
+        if (this.game.cache.checkImageKey('cat-walk')) {
+            return;
+        }
+
+        Enemy.loadAssets(this.game);
         Cat.loadAssets(this.game);
+        Zombie.loadAssets(this.game);
         Level.loadAssets(this.game);
         Knight.loadAssets(this.game);
-        TitleScreen.loadAssets(this.game);
     }
 
     loadUpdate(): void {
@@ -103,17 +116,20 @@ class Teravia {
 
         this.cursors = this.game.input.keyboard.createCursorKeys();
 
-        const { cats, catVelocity, map, start } = getLevel(this.levelNumber);
+        const { cats, catVelocity, map, start, zombies } = getLevel(this.levelNumber);
+        const { isDay, outline } = Level.setting;
 
         this.level = new Level(this.game, map);
         this.isLevelReady = true;
 
         this.enemies = this.game.add.group();
         cats.forEach(([xMin, y, sens]) => this.enemies.add(<Enemy> new Cat(this.game, xMin, y, sens, catVelocity)));
+        zombies.forEach(([xMin, y, sens]) =>
+            this.enemies.add(<Enemy> new Zombie(this.game, xMin, y, sens, catVelocity)));
 
         // Must be added after enemies
         this.player = new Knight(this.game, 30, start);
-        Cat.setPlayer(this.player);
+        Enemy.setPlayer(this.player);
         this.player.events.onKilled.addOnce(this.lose, this);
 
         const { camera } = this.game;
@@ -151,8 +167,9 @@ class Teravia {
         let mKey = this.game.input.keyboard.addKey(Phaser.Keyboard.M);
         mKey.onDown.add(() => this.soundButton.toggle(), this);
 
-        this.cursors.left.onDown.add(() => this.chooseLevel(-1));
-        this.cursors.right.onDown.add(() => this.chooseLevel(1));
+        // Once per press: a new level forgets that the key is already down
+        this.cursors.left.onDown.add(({ event }) => !event.repeat && this.chooseLevel(-1));
+        this.cursors.right.onDown.add(({ event }) => !event.repeat && this.chooseLevel(1));
 
         let enterKey = this.game.input.keyboard.addKey(Phaser.Keyboard.ENTER);
         enterKey.onDown.add(this.start, this);
@@ -163,15 +180,21 @@ class Teravia {
             }
         }, this);
 
-        const textStyle = { fill: PAPER, font: `30px ${FONT}` };
-
-        this.objective = {
-            icon: this.game.add.sprite(212, 4, 'cat-walk'),
-            text: this.game.add.text(190, 8, '', textStyle)
+        const textStyle = {
+            fill: isDay ? INK : PAPER,
+            font: `30px ${FONT}`,
+            stroke: isDay ? PAPER : INK,
+            strokeThickness: outline
         };
-        this.objective.icon.scale.set(0.45);
-        this.objective.icon.fixedToCamera = true;
-        this.objective.text.fixedToCamera = true;
+
+        this.objectives = COUNTERS.map(({ kind, scale, top }) => {
+            const icon = this.game.add.sprite(0, top, `${kind}-walk`);
+            const text = this.game.add.text(0, 8, '', textStyle);
+            icon.scale.set(scale);
+            icon.fixedToCamera = true;
+            text.fixedToCamera = true;
+            return { icon, text };
+        });
         this.updateObjective();
 
         // At the left of the sound button
@@ -188,9 +211,13 @@ class Teravia {
             this.game.load.start();
         }
 
+        if (!this.soundButton) {
+            this.soundButton = new SoundButton(this.game);
+        }
+        this.soundButton.setDark(isDay);
+
         if (!this.introShown) {
             this.introShown = true;
-            this.soundButton = new SoundButton(this.game);
             this.showIntro();
         }
     }
@@ -258,22 +285,19 @@ class Teravia {
         this.game.sound.removeAll();
     }
 
-    /** From the title screen. */
+    /** From the title screen, to the one of another level. */
     private chooseLevel(step: 1 | -1): void {
         if (this.titleScreen && this.isOpen(this.levelNumber + step)) {
+            this.introShown = false;
             this.isLevelReady = false;
             this.levelNumber += step;
-            this.showIntro();
+            this.start();
         }
     }
 
     /** In seconds, undefined for a level never finished. */
     private getBestTime(level: number): number {
         return Number(load(getBestTimeKey(level))) || undefined;
-    }
-
-    private getCatsLeft(): number {
-        return this.enemies.filter(enemy => enemy.alive).total;
     }
 
     private getSeconds(): number {
@@ -317,15 +341,12 @@ class Teravia {
     /** The title screen of a level that has not started yet. */
     private showIntro(): void {
         const best = this.getBestTime(this.levelNumber);
-        const cats = getLevel(this.levelNumber).cats.length;
+        const victims = this.enemies.children.every(enemy => enemy instanceof Cat) ? 'the cats' : 'them all';
 
         this.showTitleScreen({
             action: 'start',
-            cats,
-            catsLeft: cats,
             controls: CONTROLS,
-            knight: 'idle',
-            lines: ['Kill the cats and get out', ...(best ? [`Best: ${best} s`] : [])],
+            lines: [`Kill ${victims} and get out`, ...(best ? [`Best: ${best} s`] : [])],
             title: 'Teravia'
         });
     }
@@ -336,9 +357,9 @@ class Teravia {
         }
 
         this.titleScreen = new TitleScreen(this.game, <TitleScreenOptions> {
-            cats: this.enemies.total,
-            catsLeft: this.getCatsLeft(),
             controls: [],
+            enemies: this.enemies.children,
+            isDay: Level.setting.isDay,
             knight: this.player.alive ? 'idle' : 'dead',
             level: this.levelNumber,
             onNext: this.isOpen(this.levelNumber + 1) && (() => this.chooseLevel(1)),
@@ -380,12 +401,25 @@ class Teravia {
     }
 
     private updateObjective(): void {
-        const catsLeft = this.getCatsLeft();
+        const kindsLeft = this.enemies.filter(enemy => enemy.alive).list.map(enemy => enemy.texturePrefix);
+        let x = 190;
 
-        this.objective.icon.visible = catsLeft > 0;
-        this.objective.text.text = catsLeft > 0 ? `${catsLeft}` : 'Get out';
+        COUNTERS.forEach(({ kind, left }, i) => {
+            const { icon, text } = this.objectives[i];
+            const count = kindsLeft.filter(other => other === kind).length;
 
-        this.game.physics.arcade.checkCollision.right = catsLeft > 0;
+            icon.cameraOffset.x = x + left;
+            icon.visible = count > 0;
+            text.cameraOffset.x = x;
+            text.text = count > 0 ? `${count}` : '';
+            x += count > 0 ? COUNTER_WIDTH : 0;
+        });
+
+        if (kindsLeft.length === 0) {
+            this.objectives[0].text.text = 'Get out';
+        }
+
+        this.game.physics.arcade.checkCollision.right = kindsLeft.length > 0;
     }
 
     private win(): void {

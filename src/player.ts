@@ -105,8 +105,8 @@ class Player extends Phaser.Sprite {
             ((target.centerX < this.x && this.scale.x < 0) || (target.centerX > this.x && this.scale.x > 0));
     }
 
-    hurt(): void {
-        this.life -= 5;
+    hurt(damage = 5): void {
+        this.life -= damage;
         this.healthBar.setPercent(this.life);
 
         if (this.life <= 0) {

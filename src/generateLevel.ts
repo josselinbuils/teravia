@@ -6,6 +6,8 @@ export interface LevelOptions {
     map?: { height: number, layers: any[], width: number };
     /** Top of the knight, at the left end of the level. */
     start: number;
+    /** Like the cats. */
+    zombies: [number, number, 1 | -1][];
 }
 
 /** Integer between two others, both included. */
@@ -17,6 +19,7 @@ type Section = (terrain: Terrain, random: Random, difficulty: number) => void;
 const TILE_SIZE = 128;
 // Of the bodies, from the top of the sprite to the ground
 const CAT_HEIGHT = 92;
+const ZOMBIE_HEIGHT = 121;
 const KNIGHT_HEIGHT = 98;
 const CAT_WALK = 4;
 // At both ends of the level, in tiles
@@ -29,10 +32,10 @@ const GAP = 2;
 /** Number of levels between the easiest one and the hardest ones. */
 const LEARNING = 8;
 
+/** Tiles of the objects, whatever the setting. */
+const FIRST_OBJECT = 21;
 const SIGN = 23;
 const CRATE = 28;
-/** Tiles of the objects and their size in pixels. */
-const SCENERY = [[21, 286, 239], [22, 102, 50], [24, 182, 90], [25, 100, 64], [26, 54, 55], [27, 53, 76], [29, 132, 74]];
 const BONES = [17, 20];
 
 /** Altitudes are in tiles, the ground starts at 0 and may go under it. */
@@ -221,8 +224,11 @@ function getGroundTile(isSolid: (column: number, row: number) => boolean, column
     return !isSolid(column - 1, row - 1) ? 8 : isSolid(column + 1, row - 1) ? 5 : 10;
 }
 
-/** Endless and always the same for a number, harder and harder until it settles. Starts at 2. */
-function generateLevel(level: number): LevelOptions {
+/**
+ * Endless and always the same for a number, harder and harder until it settles. Starts at 2.
+ * Takes the objects of the setting.
+ */
+function generateLevel(level: number, objectSizes: [string, number, number][]): LevelOptions {
     const random = createRandom(level);
     const difficulty = Math.min(1, (level - 2) / LEARNING);
     const terrain = createTerrain(level, random, difficulty);
@@ -271,16 +277,19 @@ function generateLevel(level: number): LevelOptions {
     });
     walks.sort((a, b) => a.left - b.left || a.row - b.row);
 
-    const catCount = Math.min(walks.length, Math.round(8 + 4 * difficulty));
-    const catWalks = [];
+    const enemyCount = Math.min(walks.length, Math.round(8 + 4 * difficulty));
+    const enemyWalks = [];
 
     // One in each part of the level
-    for (let i = 0; i < catCount; i++) {
-        const first = Math.floor(i * walks.length / catCount);
-        const last = Math.floor((i + 1) * walks.length / catCount) - 1;
-        catWalks.push(walks[random(first, last)]);
+    for (let i = 0; i < enemyCount; i++) {
+        const first = Math.floor(i * walks.length / enemyCount);
+        const last = Math.floor((i + 1) * walks.length / enemyCount) - 1;
+        enemyWalks.push(walks[random(first, last)]);
     }
 
+    const scenery = objectSizes
+        .map(([, objectWidth, objectHeight], i) => [FIRST_OBJECT + i, objectWidth, objectHeight])
+        .filter(([gid]) => gid !== SIGN && gid !== CRATE);
     const objects = [];
     const addObject = (gid: number, x: number, row: number) =>
         objects.push({ gid, visible: true, x, y: row * TILE_SIZE });
@@ -296,12 +305,14 @@ function generateLevel(level: number): LevelOptions {
         }
 
         while (x < right) {
-            const [gid, objectWidth, objectHeight] = SCENERY[random(0, SCENERY.length - 1)];
+            const [gid, objectWidth, objectHeight] = scenery[random(0, scenery.length - 1)];
             const lastColumn = Math.floor((x + objectWidth) / TILE_SIZE);
             let isFree = x + objectWidth < right;
 
             for (let column = Math.floor(x / TILE_SIZE); column <= lastColumn; column++) {
-                isFree = isFree && !isSolid(column, row - Math.ceil(objectHeight / TILE_SIZE));
+                for (let above = Math.ceil(objectHeight / TILE_SIZE); above > 0; above--) {
+                    isFree = isFree && !isSolid(column, row - above);
+                }
             }
             if (isFree) {
                 addObject(gid, x, row);
@@ -317,7 +328,7 @@ function generateLevel(level: number): LevelOptions {
     for (let i = random(2, 4); i > 0; i--) {
         const floor = floors[random(0, floors.length - 1)];
         const column = floor.left + random(0, floor.width - 1);
-        const isFree = column >= MARGIN - 1 && column < width - MARGIN && !catWalks.some(({ left, row }) =>
+        const isFree = column >= MARGIN - 1 && column < width - MARGIN && !enemyWalks.some(({ left, row }) =>
             row === floor.row && column >= left && column < left + CAT_WALK);
 
         if (isFree) {
@@ -325,9 +336,19 @@ function generateLevel(level: number): LevelOptions {
         }
     }
 
+    const cats: LevelOptions['cats'] = [];
+    const zombies: LevelOptions['zombies'] = [];
+    const zombieCount = level > 2 ? Math.round(1 + 3 * difficulty) : 0;
+
+    enemyWalks.forEach(({ left, row }, i) => {
+        // As far from each other as possible
+        const isZombie = (i * zombieCount + Math.floor(enemyCount / 2)) % enemyCount < zombieCount;
+        const top = row * TILE_SIZE - (isZombie ? ZOMBIE_HEIGHT : CAT_HEIGHT);
+        (isZombie ? zombies : cats).push([left * TILE_SIZE + 43, top, random(0, 1) ? 1 : -1]);
+    });
+
     return {
-        cats: catWalks.map(({ left, row }): [number, number, 1 | -1] =>
-            [left * TILE_SIZE + 43, row * TILE_SIZE - CAT_HEIGHT, random(0, 1) ? 1 : -1]),
+        cats,
         catVelocity: 100 + 50 * difficulty,
         map: {
             height,
@@ -338,8 +359,9 @@ function generateLevel(level: number): LevelOptions {
             ],
             width
         },
-        start: (height - (terrain.ground[0] - bottom)) * TILE_SIZE - KNIGHT_HEIGHT
+        start: (height - (terrain.ground[0] - bottom)) * TILE_SIZE - KNIGHT_HEIGHT,
+        zombies
     };
 }
 
-export { generateLevel };
+export { FIRST_OBJECT, generateLevel };
