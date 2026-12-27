@@ -63,9 +63,8 @@ const SETTINGS: Setting[] = [
     }
 ];
 
-/** The first level is alone in the first one, which comes back in its turn. */
 function getSetting(level: number): Setting {
-    return SETTINGS[Math.floor((level + 1) / LEVELS_PER_SETTING) % SETTINGS.length];
+    return SETTINGS[Math.floor((level - 1) / LEVELS_PER_SETTING) % SETTINGS.length];
 }
 
 export { getSetting };

@@ -7,15 +7,14 @@ import { getSetting } from './settings.ts';
 describe('getSetting', () => {
     const LEVELS = Array.from({ length: 12 }, (_, i) => i + 1);
 
-    it('changes every three levels, after the first one', () => {
+    it('changes every three levels', () => {
         const names = LEVELS.map((level) => getSetting(level).folder.split('/')[2] ?? 'graveyard');
 
         assert.deepEqual(names, [
-            'graveyard',
+            'graveyard', 'graveyard', 'graveyard',
             'desert', 'desert', 'desert',
             'winter', 'winter', 'winter',
-            'graveyard', 'graveyard', 'graveyard',
-            'desert', 'desert'
+            'graveyard', 'graveyard', 'graveyard'
         ]);
     });
 
