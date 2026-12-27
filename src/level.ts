@@ -2,6 +2,7 @@ import 'pixi';
 import 'p2';
 import * as Phaser from 'phaser-ce';
 
+import { BigCat } from './bigCat';
 import { FIRST_OBJECT, LevelOptions } from './generateLevel';
 import { Setting } from './settings';
 
@@ -31,13 +32,18 @@ class Level {
             return;
         }
 
-        const { folder, objects } = setting;
+        const { folder, objects, windowColors } = setting;
         Level.setting = setting;
 
         game.load.image('background', `${folder}/BG_resize.png`);
         game.load.image('tileset', `${folder}/tiles/tileset.png`);
         game.load.image('grass', `${folder}/tiles/Tile (2).png`);
         objects.forEach(([name]) => game.load.image(name, `${folder}/objects/${name}.png`));
+        BigCat.loadPictures(game, folder);
+
+        // Around the game, then around the window of the portfolio
+        document.body.style.background = windowColors.background;
+        window.parent.postMessage({ windowColors }, '*');
     }
 
     constructor(private game: Phaser.Game, generatedMap?: LevelOptions['map']) {

@@ -2,6 +2,7 @@ import 'pixi';
 import 'p2';
 import * as Phaser from 'phaser-ce';
 
+import { BigCat } from './bigCat';
 import { Cat } from './cat';
 import { Knight } from './knight';
 import { Level } from './level';
@@ -14,7 +15,6 @@ import { load, save } from './storage';
 import { FONT, INK, loadFont, PAPER } from './text';
 import { TitleScreen, TitleScreenOptions } from './titleScreen';
 import { TouchControls } from './touchControls';
-import { Zombie } from './zombie';
 
 const WIDTH = 1365;
 const HEIGHT = 768;
@@ -39,7 +39,7 @@ const TOUCH_CONTROLS: [string[], string][] = [...MOVES, [['hit'], 'hit']];
 /** Each kind of enemy with its picture at the top of the screen, at the right of a number. */
 const COUNTERS = [
     { kind: 'cat', left: 22, scale: 0.45, top: 4 },
-    { kind: 'zombie', left: 9, scale: 0.37, top: 1 }
+    { kind: 'big-cat', left: 9, scale: 0.37, top: 1 }
 ];
 const COUNTER_WIDTH = 95;
 
@@ -104,7 +104,7 @@ class Teravia {
 
         Enemy.loadAssets(this.game);
         Cat.loadAssets(this.game);
-        Zombie.loadAssets(this.game);
+        BigCat.loadAssets(this.game);
         Level.loadAssets(this.game);
         Knight.loadAssets(this.game);
     }
@@ -123,7 +123,7 @@ class Teravia {
 
         this.cursors = this.game.input.keyboard.createCursorKeys();
 
-        const { cats, catVelocity, map, start, zombies } = getLevel(this.levelNumber);
+        const { bigCats, cats, catVelocity, map, start } = getLevel(this.levelNumber);
         const { isDay, outline } = Level.setting;
 
         this.level = new Level(this.game, map);
@@ -131,8 +131,8 @@ class Teravia {
 
         this.enemies = this.game.add.group();
         cats.forEach(([xMin, y, sens]) => this.enemies.add(<Enemy> new Cat(this.game, xMin, y, sens, catVelocity)));
-        zombies.forEach(([xMin, y, sens]) =>
-            this.enemies.add(<Enemy> new Zombie(this.game, xMin, y, sens, catVelocity)));
+        bigCats.forEach(([xMin, y, sens]) =>
+            this.enemies.add(<Enemy> new BigCat(this.game, xMin, y, sens, catVelocity)));
 
         // Must be added after enemies
         this.player = new Knight(this.game, 30, start);
@@ -375,11 +375,10 @@ class Teravia {
     /** The title screen of a level that has not started yet. */
     private showIntro(): void {
         const best = this.getBestTime(this.levelNumber);
-        const victims = this.enemies.children.every(enemy => enemy instanceof Cat) ? 'the cats' : 'them all';
 
         this.showTitleScreen({
             action: 'start',
-            lines: [`Kill ${victims} and get out`, ...(best ? [`Best: ${best} s`] : [])],
+            lines: ['Kill the cats and get out', ...(best ? [`Best: ${best} s`] : [])],
             title: 'Teravia'
         });
     }

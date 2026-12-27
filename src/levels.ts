@@ -2,6 +2,7 @@ import { generateLevel, LevelOptions } from './generateLevel';
 import { getSetting } from './settings';
 
 const FIRST_LEVEL: LevelOptions = {
+    bigCats: [],
     cats: [
         [400, 548, 1],
         [1150, 548, -1],
@@ -12,8 +13,7 @@ const FIRST_LEVEL: LevelOptions = {
         [4680, 548, 1]
     ],
     catVelocity: 100,
-    start: 542,
-    zombies: []
+    start: 542
 };
 
 function getLevel(level: number): LevelOptions {

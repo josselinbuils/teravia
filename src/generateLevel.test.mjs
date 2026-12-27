@@ -159,7 +159,7 @@ describe('generateLevel', () => {
 
             const enemies = [
                 ...level.cats.map(([left, top]) => [left, top + 92]),
-                ...level.zombies.map(([left, top]) => [left, top + 121])
+                ...level.bigCats.map(([left, top]) => [left, top + 121])
             ];
 
             assert.ok(enemies.length >= 8, `${enemies.length} enemies in level ${number}`);
@@ -177,8 +177,8 @@ describe('generateLevel', () => {
         });
     });
 
-    it('mixes zombies with the cats from level 3 on, more and more until level 10', () => {
-        const counts = LEVELS.map((number) => generateLevel(number).zombies.length);
+    it('mixes big cats with the other ones from level 3 on, more and more until level 10', () => {
+        const counts = LEVELS.map((number) => generateLevel(number).bigCats.length);
 
         assert.deepEqual(counts.slice(0, 9), [0, 1, 2, 2, 3, 3, 3, 4, 4]);
         assert.ok(counts.slice(9).every((count) => count === 4));

@@ -1,4 +1,6 @@
 export interface LevelOptions {
+    /** Like the cats. */
+    bigCats: [number, number, 1 | -1][];
     /** Left end of the walk, top and first direction of each cat. */
     cats: [number, number, 1 | -1][];
     catVelocity: number;
@@ -6,8 +8,6 @@ export interface LevelOptions {
     map?: { height: number, layers: any[], width: number };
     /** Top of the knight, at the left end of the level. */
     start: number;
-    /** Like the cats. */
-    zombies: [number, number, 1 | -1][];
 }
 
 /** Integer between two others, both included. */
@@ -19,7 +19,7 @@ type Section = (terrain: Terrain, random: Random, difficulty: number) => void;
 const TILE_SIZE = 128;
 // Of the bodies, from the top of the sprite to the ground
 const CAT_HEIGHT = 92;
-const ZOMBIE_HEIGHT = 121;
+const BIG_CAT_HEIGHT = 121;
 const KNIGHT_HEIGHT = 98;
 const CAT_WALK = 4;
 // At both ends of the level, in tiles
@@ -337,17 +337,18 @@ function generateLevel(level: number, objectSizes: [string, number, number][]): 
     }
 
     const cats: LevelOptions['cats'] = [];
-    const zombies: LevelOptions['zombies'] = [];
-    const zombieCount = level > 2 ? Math.round(1 + 3 * difficulty) : 0;
+    const bigCats: LevelOptions['bigCats'] = [];
+    const bigCatCount = level > 2 ? Math.round(1 + 3 * difficulty) : 0;
 
     enemyWalks.forEach(({ left, row }, i) => {
         // As far from each other as possible
-        const isZombie = (i * zombieCount + Math.floor(enemyCount / 2)) % enemyCount < zombieCount;
-        const top = row * TILE_SIZE - (isZombie ? ZOMBIE_HEIGHT : CAT_HEIGHT);
-        (isZombie ? zombies : cats).push([left * TILE_SIZE + 43, top, random(0, 1) ? 1 : -1]);
+        const isBigCat = (i * bigCatCount + Math.floor(enemyCount / 2)) % enemyCount < bigCatCount;
+        const top = row * TILE_SIZE - (isBigCat ? BIG_CAT_HEIGHT : CAT_HEIGHT);
+        (isBigCat ? bigCats : cats).push([left * TILE_SIZE + 43, top, random(0, 1) ? 1 : -1]);
     });
 
     return {
+        bigCats,
         cats,
         catVelocity: 100 + 50 * difficulty,
         map: {
@@ -359,8 +360,7 @@ function generateLevel(level: number, objectSizes: [string, number, number][]): 
             ],
             width
         },
-        start: (height - (terrain.ground[0] - bottom)) * TILE_SIZE - KNIGHT_HEIGHT,
-        zombies
+        start: (height - (terrain.ground[0] - bottom)) * TILE_SIZE - KNIGHT_HEIGHT
     };
 }
 

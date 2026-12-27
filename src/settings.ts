@@ -7,6 +7,8 @@ export interface Setting {
     objects: [string, number, number][];
     /** Of the texts at the top of the screen, in pixels, for a ground that has their color at places. */
     outline: number;
+    /** The background continues the top of the sky. */
+    windowColors: { background: string, title: string };
 }
 
 const LEVELS_PER_SETTING = 3;
@@ -28,7 +30,8 @@ const SETTINGS: Setting[] = [
             ['Crate', 106, 106],
             ['DeadBush', 132, 74]
         ],
-        outline: 0
+        outline: 0,
+        windowColors: { background: '#1a1d1e', title: '#508a94' }
     },
     {
         folder: 'assets/images/desert',
@@ -44,7 +47,8 @@ const SETTINGS: Setting[] = [
             ['Crate', 106, 106],
             ['DeadBush', 131, 74]
         ],
-        outline: 5
+        outline: 5,
+        windowColors: { background: '#c5e2fe', title: '#33618c' }
     },
     {
         folder: 'assets/images/winter',
@@ -59,7 +63,8 @@ const SETTINGS: Setting[] = [
             ['Igloo', 368, 145],
             ['Crate', 106, 106]
         ],
-        outline: 5
+        outline: 5,
+        windowColors: { background: '#1e3970', title: '#9db9ee' }
     }
 ];
 
