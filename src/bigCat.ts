@@ -3,6 +3,7 @@ import 'p2';
 import * as Phaser from 'phaser-ce';
 import { Enemy } from './enemy';
 
+const RUN_FRAMES = [0, 1, 2, 3, 4, 5, 6, 7];
 /** Crouches for half a second, then pounces. */
 const POUNCE_FRAMES = [0, 1, 1, 2, 2, 2, 3, 4, 5, 6, 7];
 const STRIKE_FRAME = 3;
@@ -17,7 +18,6 @@ const BODY = { height: 100, width: 56 };
 
 /** A panther, a tiger or a snow tiger, slow and heavy: to hit between its pounces, or from behind. */
 class BigCat extends Enemy {
-    protected chaseAnimation = 'walk';
     protected chaseSpeed = 1;
     protected wound = 17;
 
@@ -31,7 +31,7 @@ class BigCat extends Enemy {
 
     /** From the folder of a setting, each one has its own. */
     static loadPictures(game: Phaser.Game, folder: string): void {
-        ['attack', 'dead', 'walk'].forEach(name =>
+        ['attack', 'dead', 'run', 'walk'].forEach(name =>
             game.load.spritesheet(`big-cat-${name}`, `${folder}/big-cat/${name}.png`, FRAME.width, FRAME.height));
     }
 
@@ -39,7 +39,8 @@ class BigCat extends Enemy {
 
         super(game, xMin, y, sens, 0.6 * catVelocity, 'big-cat');
 
-        this.animations.add('attack', POUNCE_FRAMES, 12).onComplete.add(() => this.setAnimation('walk'));
+        this.animations.add('attack', POUNCE_FRAMES, 12).onComplete.add(() => this.setAnimation('run'));
+        this.animations.add('run', RUN_FRAMES, 10, true);
         this.animations.play('walk');
 
         this.body.setSize(BODY.width, BODY.height, (FRAME.width - BODY.width) / 2, FRAME.height - BODY.height - 3);

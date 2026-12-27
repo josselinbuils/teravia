@@ -20,8 +20,7 @@ abstract class Enemy extends Phaser.Sprite {
     /** Start of the names of its textures. */
     readonly texturePrefix: string;
 
-    /** After the knight, the speed being a number of times the one of its walk. */
-    protected chaseAnimation = 'run';
+    /** After the knight, in number of times the speed of its walk. */
     protected chaseSpeed = 2;
     protected currentMove: string;
     /** What a hit takes from a life of 100. */
@@ -174,7 +173,7 @@ abstract class Enemy extends Phaser.Sprite {
 
             if (!this.playerDetected) {
                 this.body.velocity.x = this.scale.x * this.velocity * this.chaseSpeed;
-                this.setAnimation(this.chaseAnimation);
+                this.setAnimation('run');
                 this.sounds.playerDetected.play();
                 this.playerDetected = true;
             }
