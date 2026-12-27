@@ -4,6 +4,7 @@ import * as Phaser from 'phaser-ce';
 
 import { BigCat } from './bigCat';
 import { Cat } from './cat';
+import { endDeathScene, startDeathScene } from './deathScene';
 import { Control } from './keyCap';
 import { Knight } from './knight';
 import { Level } from './level';
@@ -150,6 +151,7 @@ class Teravia {
         // Must be added after enemies
         this.player = new Knight(this.game, 30, start);
         Enemy.setPlayer(this.player);
+        this.player.onDying.addOnce(this.die, this);
         this.player.events.onKilled.addOnce(this.lose, this);
 
         const { camera } = this.game;
@@ -332,7 +334,7 @@ class Teravia {
         // Phaser moves the game by 1/60 s at most per frame: catches up when the browser draws fewer frames,
         // _deltaTime is an unknown property
         const game = <any> this.game;
-        const step = this.game.time.physicsElapsedMS;
+        const step = this.game.time.slowMotion * this.game.time.physicsElapsedMS;
 
         while (game._deltaTime > 1.25 * step) {
             game._deltaTime -= step;
@@ -353,6 +355,11 @@ class Teravia {
             this.levelNumber += step;
             this.start();
         }
+    }
+
+    private die(): void {
+        this.level.stopMusic();
+        startDeathScene(this.game, this.player, this.enemies);
     }
 
     /** In seconds, undefined for a level never finished. */
@@ -380,6 +387,7 @@ class Teravia {
     }
 
     private lose(): void {
+        endDeathScene(this.game);
         this.isLevelReady = false;
         this.showTitleScreen({ action: 'try again', lines: [], title: 'You died' });
     }

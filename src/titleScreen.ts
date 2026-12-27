@@ -7,6 +7,8 @@ import { addControls, addKeyCap, Control, KEY_SIZE } from './keyCap';
 import { FONT, INK, PAPER } from './text';
 
 const GROUND_HEIGHT = 128;
+/** A red dusk. */
+const DEATH_TINT = 0xa04048;
 const MOON = { width: 330, x: 680, y: 275 };
 const ENEMIES = { gap: 72, right: 1282, width: 860 };
 // Of the texts, on a touch screen, which may be as small as the one of a phone held upright
@@ -43,26 +45,31 @@ class TitleScreen extends Phaser.Group {
 
         const { action, controls, enemies, isDay, isTouch, knight, lines, title } = options;
         const ground = game.height - GROUND_HEIGHT;
+        const isDead = knight === 'dead';
+        const ink = isDead ? PAPER : INK;
         const gap = Math.min(ENEMIES.gap, ENEMIES.width / enemies.length);
         const zoom = isTouch ? TOUCH_ZOOM : 1;
 
-        this.create(0, 0, 'background');
-        game.add.tileSprite(0, ground, game.width, GROUND_HEIGHT, 'grass', null, this);
-        this.addCharacter(330, ground, `knight-${knight}`, knight === 'dead' ? 9 : 0);
+        const background = this.create(0, 0, 'background');
+        const grass = game.add.tileSprite(0, ground, game.width, GROUND_HEIGHT, 'grass', null, this);
+        if (isDead) {
+            background.tint = grass.tint = DEATH_TINT;
+        }
+        this.addCharacter(330, ground, `knight-${knight}`, isDead ? 9 : 0);
 
         [...enemies.filter(({ alive }) => alive), ...enemies.filter(({ alive }) => !alive)].forEach((enemy, i) => {
             const x = ENEMIES.right - (enemies.length - 1 - i) * gap;
-            const key = `${enemy.texturePrefix}-${enemy.alive ? 'walk' : 'dead'}`;
-            this.addCharacter(x, ground, key, enemy.alive ? i % 10 : 9).scale.x = -1;
+            const key = `${enemy.texturePrefix}-${enemy.alive ? (isDead ? 'run' : 'walk') : 'dead'}`;
+            this.addCharacter(x, ground, key, enemy.alive ? i % 8 : 9).scale.x = -1;
         });
 
-        const titleText = this.addText(MOON.x, MOON.y, title, 104, INK);
+        const titleText = this.addText(MOON.x, MOON.y, title, 104, ink);
         titleText.scale.set(Math.min(1, MOON.width / titleText.width));
-        lines.forEach((line, i) => this.addText(MOON.x, MOON.y + 80 + i * 40, line, 30, INK));
+        lines.forEach((line, i) => this.addText(MOON.x, MOON.y + 80 + i * 40, line, 30, ink));
         this.addText(MOON.x, MOON.y + 225, `${isTouch ? 'Tap' : 'Click or press any key'} to ${action}`, 46 * zoom,
-            isDay ? INK : PAPER);
+            isDay && !isDead ? INK : PAPER);
 
-        this.addLevel(options, zoom);
+        this.addLevel(options, zoom, ink);
         addControls(this, controls, game.width / 2, ground + 76, zoom);
     }
 
@@ -72,13 +79,13 @@ class TitleScreen extends Phaser.Group {
         return sprite;
     }
 
-    private addLevel({ isTouch, level, onNext, onPrevious }: TitleScreenOptions, zoom: number): void {
+    private addLevel({ isTouch, level, onNext, onPrevious }: TitleScreenOptions, zoom: number, ink: string): void {
         const row = this.game.add.group(this);
         const hitArea = isTouch ? TOUCH_AREA : undefined;
         row.position.set(MOON.x, MOON.y - 60 - 30 * zoom);
         row.scale.set(zoom);
 
-        const side = this.addText(0, 0, `Level ${level}`, 34, INK, row).width / 2 + 14;
+        const side = this.addText(0, 0, `Level ${level}`, 34, ink, row).width / 2 + 14;
 
         if (onPrevious) {
             addKeyCap(row, -side - KEY_SIZE, 'left', onPrevious, hitArea);

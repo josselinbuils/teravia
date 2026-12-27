@@ -20,6 +20,7 @@ class Level {
     static setting: Setting;
 
     private crateDebris: Phaser.Particles.Arcade.Emitter;
+    private music: Phaser.Sound;
 
     static loadAssets(game: Phaser.Game) {
         BONES.forEach(name => game.load.image(name, `assets/images/tiles/${name}.png`));
@@ -118,7 +119,13 @@ class Level {
     /** Does nothing until the music is loaded. */
     playMusic(): void {
         if (this.game.cache.checkSoundKey('music')) {
-            this.game.add.audio('music', 0.3, true).play();
+            this.music = this.game.add.audio('music', 0.3, true).play();
+        }
+    }
+
+    stopMusic(): void {
+        if (this.music) {
+            this.music.fadeOut(300);
         }
     }
 }

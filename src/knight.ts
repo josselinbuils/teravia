@@ -35,7 +35,7 @@ class Knight extends Player {
 
         this.animations.add('jump-attack', null, 40);
 
-        this.animations.getAnimation('dead').speed = 10;
+        this.animations.getAnimation('dead').speed = 5;
         this.animations.getAnimation('idle').speed = 10;
         this.animations.getAnimation('jump').speed = 20;
         this.animations.getAnimation('run').speed = 30;

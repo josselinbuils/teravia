@@ -11,8 +11,12 @@ const VELOCITY_Y = 800;
 
 class Player extends Phaser.Sprite {
 
+    /** Before its fall, onKilled comes after. */
+    readonly onDying = new Phaser.Signal();
+
     sounds: {
         attack: Phaser.Sound,
+        die: Phaser.Sound,
         jump: Phaser.Sound
     };
 
@@ -25,6 +29,7 @@ class Player extends Phaser.Sprite {
     private texturePrefix: string;
 
     static loadAssets(game: Phaser.Game) {
+        game.load.audio('player-die', 'assets/audio/player/die.m4a');
         game.load.audio('player-jump', 'assets/audio/player/jump.m4a');
     }
 
@@ -47,6 +52,7 @@ class Player extends Phaser.Sprite {
 
         this.sounds = {
             attack: null,
+            die: game.add.audio('player-die'),
             jump: game.add.audio('player-jump')
         };
 
@@ -165,8 +171,8 @@ class Player extends Phaser.Sprite {
     kill(): Phaser.Sprite {
         this.alive = false;
         this.setAnimation('dead');
-        // this.sounds.die.play();
-        this.body.velocity.x = 0;
+        this.sounds.die.play();
+        this.onDying.dispatch();
         return this;
     }
 
