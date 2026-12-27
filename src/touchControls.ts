@@ -14,6 +14,8 @@ const SPEAKER = `<g transform="translate(-13) scale(0.72)">
 </g>`;
 const CORNERS = '<path d="M-9 -4V-9H-4M4 -9H9V-4M9 4V9H4M-4 9H-9V4"/>';
 
+const BARS = '<polygon points="-8,-10 -3,-10 -3,10 -8,10"/><polygon points="3,-10 8,-10 8,10 3,10"/>';
+
 export interface TouchControlsOptions {
     /** When the visitor goes from the mouse or the keyboard to the fingers, or back. */
     onChange: () => void;
@@ -52,6 +54,8 @@ class TouchControls {
             this.addTool(tools, 'Full screen', CORNERS, KeyCode.F);
         }
 
+        this.addTool(tools, 'Pause', BARS, KeyCode.ESC);
+
         ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(type =>
             document.addEventListener(type, (event: TouchEvent) => this.onTouch(event), { passive: false }));
 
@@ -68,7 +72,7 @@ class TouchControls {
         }, true);
     }
 
-    /** Shows the buttons that move the knight, or not. */
+    /** Shows the buttons that are for the game only, or not. */
     setPlaying(isPlaying: boolean): void {
         if (this.container.classList.contains('playing') !== isPlaying) {
             this.container.classList.toggle('playing', isPlaying);

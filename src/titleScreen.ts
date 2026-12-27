@@ -8,6 +8,8 @@ import { FONT, INK, PAPER } from './text';
 
 const GROUND_HEIGHT = 128;
 const MOON = { width: 330, x: 680, y: 275 };
+// Of the key and its text
+const HOME_AREA = new Phaser.Rectangle(-20, -40, 170, 80);
 const ENEMIES = { gap: 72, right: 1282, width: 860 };
 // Of the texts, on a touch screen, which may be as small as the one of a phone held upright
 const TOUCH_ZOOM = 1.5;
@@ -17,7 +19,7 @@ const TOUCH_AREA = new Phaser.Rectangle(-38, -80, 120, 120);
 export interface TitleScreenOptions {
     /** What a click or Enter does. */
     action: string;
-    /** Keys, see addKeyCap(), and what they do. */
+    /** Keys, see addKeyCap(), and what they do. Hidden by onHome. */
     controls: [string[], string][];
     /** Of the level, dead or alive. */
     enemies: Enemy[];
@@ -29,6 +31,8 @@ export interface TitleScreenOptions {
     level: number;
     /** What the moon tells under the title. */
     lines: string[];
+    /** What the home key does, without the key when there is none. */
+    onHome?: () => void;
     /** What the arrows around the level do, without the arrow when there is none. */
     onNext?: () => void;
     onPrevious?: () => void;
@@ -42,7 +46,7 @@ class TitleScreen extends Phaser.Group {
         // On the stage, so that the camera does not move it
         super(game, null, 'titleScreen', true);
 
-        const { action, controls, enemies, isDay, isTouch, knight, lines, title } = options;
+        const { action, controls, enemies, isDay, isTouch, knight, lines, onHome, title } = options;
         const ground = game.height - GROUND_HEIGHT;
         const gap = Math.min(ENEMIES.gap, ENEMIES.width / enemies.length);
         const zoom = isTouch ? TOUCH_ZOOM : 1;
@@ -64,7 +68,7 @@ class TitleScreen extends Phaser.Group {
             isDay ? INK : PAPER);
 
         this.addLevel(options, zoom);
-        this.addControls(controls, ground + 76, zoom);
+        this.addControls(onHome ? [[[isTouch ? 'home' : 'H'], 'home']] : controls, ground + 76, zoom, onHome);
     }
 
     private addCharacter(x: number, ground: number, key: string, frame: number): Phaser.Sprite {
@@ -73,12 +77,12 @@ class TitleScreen extends Phaser.Group {
         return sprite;
     }
 
-    private addControls(controls: [string[], string][], y: number, zoom: number): void {
+    private addControls(controls: [string[], string][], y: number, zoom: number, onClick?: () => void): void {
         const row = this.game.add.group(this);
         let x = 0;
 
         controls.forEach(([keys, action]) => {
-            keys.forEach(key => x += addKeyCap(row, x, key) + 6);
+            keys.forEach(key => x += addKeyCap(row, x, key, onClick, HOME_AREA) + 6);
             const text = this.addText(x + 6, 0, action, 28, PAPER, row);
             text.anchor.x = 0;
             x += text.width + 50;

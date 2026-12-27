@@ -16,6 +16,8 @@ time in each of them.
 - Space: sword, also in the air, breaks crates too
 - M: sound off and on
 - F: full screen
+- Escape: pause
+- H on the title screens: back to the one of the start of the level
 - Enter: start, try again
 - Left / Right on the title screen: another level, among those already open
 

@@ -33,7 +33,9 @@ const MOVES: [string[], string][] = [
     [['left', 'right'], 'run'],
     [['up'], 'jump, twice to go higher']
 ];
-const CONTROLS: [string[], string][] = [...MOVES, [['Space'], 'hit'], [['F'], 'full screen']];
+const CONTROLS: [string[], string][] = [
+    ...MOVES, [['Space'], 'hit'], [['Esc'], 'pause'], [['F'], 'full screen']
+];
 const TOUCH_CONTROLS: [string[], string][] = [...MOVES, [['hit'], 'hit']];
 
 /** Each kind of enemy with its picture at the top of the screen, at the right of a number. */
@@ -58,6 +60,7 @@ class Teravia {
     private introShown = false;
     /** Or the start builds it. */
     private isLevelReady: boolean;
+    private isPaused = false;
     private level: Level;
     /** The one that Enter starts. */
     private levelNumber = this.getLastLevel();
@@ -158,7 +161,20 @@ class Teravia {
         }, this);
 
         let escapeKey = this.game.input.keyboard.addKey(Phaser.Keyboard.ESC);
-        escapeKey.onDown.add(() => this.game.scale.stopFullScreen(), this);
+        escapeKey.onDown.add(({ event }) => {
+            // The end of the pause forgets that the key is already down
+            if (event.repeat) {
+                return;
+            }
+            if (this.isPaused) {
+                this.start();
+            } else {
+                this.pause();
+            }
+        }, this);
+
+        let hKey = this.game.input.keyboard.addKey(Phaser.Keyboard.H);
+        hKey.onDown.add(() => this.chooseLevel(0), this);
 
         let spaceKey = this.game.input.keyboard.addKey(Phaser.Keyboard.SPACEBAR);
         spaceKey.onDown.add(() => {
@@ -234,6 +250,9 @@ class Teravia {
                 onTap: () => this.tap()
             });
             this.onTouchChange();
+
+            // Browsers keep Escape for themselves in full screen
+            this.game.scale.onFullScreenChange.add(({ isFullScreen }) => !isFullScreen && this.pause());
         }
 
         if (!this.introShown) {
@@ -310,9 +329,10 @@ class Teravia {
         this.game.sound.removeAll();
     }
 
-    /** From the title screen, to the one of another level. */
-    private chooseLevel(step: 1 | -1): void {
-        if (this.titleScreen && this.isOpen(this.levelNumber + step)) {
+    /** From any title screen, to the first one of another level, or of the same one with 0. */
+    private chooseLevel(step: -1 | 0 | 1): void {
+        // The keys that move the knight must not lose a level during a pause
+        if (this.titleScreen && !(this.isPaused && step) && this.isOpen(this.levelNumber + step)) {
             this.introShown = false;
             this.isLevelReady = false;
             this.levelNumber += step;
@@ -358,6 +378,14 @@ class Teravia {
         }
     }
 
+    /** Until a click, Enter or Escape. */
+    private pause(): void {
+        if (!this.titleScreen && this.player.alive) {
+            this.isPaused = true;
+            this.showTitleScreen({ action: 'continue', lines: [], title: 'Pause' });
+        }
+    }
+
     /** Keeps the knight and a cat side by side. What a wall refuses to one goes to the other. */
     private separate(enemy: Enemy): void {
         const cat = enemy.body;
@@ -389,17 +417,19 @@ class Teravia {
         }
 
         const isTouch = this.touchControls.isActive;
+        const canStep = (step: -1 | 1) => !this.isPaused && this.isOpen(this.levelNumber + step);
 
         this.titleScreen = new TitleScreen(this.game, <TitleScreenOptions> {
-            // Before a level only, not after
-            controls: this.isLevelReady ? (isTouch ? TOUCH_CONTROLS : CONTROLS) : [],
+            controls: isTouch ? TOUCH_CONTROLS : CONTROLS,
             enemies: this.enemies.children,
             isDay: Level.setting.isDay,
             isTouch,
             knight: this.player.alive ? 'idle' : 'dead',
             level: this.levelNumber,
-            onNext: this.isOpen(this.levelNumber + 1) && (() => this.chooseLevel(1)),
-            onPrevious: this.isOpen(this.levelNumber - 1) && (() => this.chooseLevel(-1)),
+            // The first screen of a level is the home
+            onHome: (this.isPaused || !this.isLevelReady) && (() => this.chooseLevel(0)),
+            onNext: canStep(1) && (() => this.chooseLevel(1)),
+            onPrevious: canStep(-1) && (() => this.chooseLevel(-1)),
             ...options
         });
         this.titleScreenOptions = options;
@@ -418,6 +448,7 @@ class Teravia {
 
         this.titleScreen.destroy();
         this.titleScreen = null;
+        this.isPaused = false;
         this.game.paused = false;
         // Browsers keep the sound off until a key or a click, resumeWebAudio is an unknown property
         (<any> this.game.sound).resumeWebAudio();

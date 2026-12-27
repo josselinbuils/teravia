@@ -51,14 +51,18 @@
             position: absolute;
         }
 
+        #touch-controls > .run, #touch-controls > .act, #touch-controls [aria-label="Pause"] {
+            visibility: hidden;
+        }
+
         #touch-controls > .run, #touch-controls > .act {
             /* In the middle of the area under the game, or at the bottom of the screen without such an area */
             bottom: calc(max(env(safe-area-inset-bottom), var(--margin), 25% - var(--half-game) / 2 - var(--size) / 2)
                 - var(--edge));
-            visibility: hidden;
         }
 
-        #touch-controls.playing > .run, #touch-controls.playing > .act {
+        #touch-controls.playing > .run, #touch-controls.playing > .act,
+        #touch-controls.playing [aria-label="Pause"] {
             visibility: visible;
         }
 
@@ -80,7 +84,7 @@
 
         @media (orientation: portrait) {
             #touch-controls > .tools {
-                flex-direction: row;
+                flex-direction: row-reverse;
             }
         }
 
