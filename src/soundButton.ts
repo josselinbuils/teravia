@@ -50,6 +50,9 @@ class SoundButton extends Phaser.Group {
     private draw(): void {
         const { speaker } = this;
 
+        // For the button of the touch screens
+        document.body.classList.toggle('muted', this.muted);
+
         speaker.clear();
         speaker.beginFill(0xf3e6c8);
         speaker.drawPolygon([0, -7, 8, -7, 19, -16, 19, 16, 8, 7, 0, 7]);

@@ -9,6 +9,10 @@ import { FONT, INK, PAPER } from './text';
 const GROUND_HEIGHT = 128;
 const MOON = { width: 330, x: 680, y: 275 };
 const ENEMIES = { gap: 72, right: 1282, width: 860 };
+// Of the texts, on a touch screen, which may be as small as the one of a phone held upright
+const TOUCH_ZOOM = 1.5;
+// Of an arrow, for a finger on that screen
+const TOUCH_AREA = new Phaser.Rectangle(-38, -80, 120, 120);
 
 export interface TitleScreenOptions {
     /** What a click or Enter does. */
@@ -18,6 +22,8 @@ export interface TitleScreenOptions {
     /** Of the level, dead or alive. */
     enemies: Enemy[];
     isDay: boolean;
+    /** For the fingers rather than for a mouse and a keyboard. */
+    isTouch: boolean;
     knight: 'dead' | 'idle';
     /** The one that a click or Enter starts. */
     level: number;
@@ -36,9 +42,10 @@ class TitleScreen extends Phaser.Group {
         // On the stage, so that the camera does not move it
         super(game, null, 'titleScreen', true);
 
-        const { action, controls, enemies, isDay, knight, lines, title } = options;
+        const { action, controls, enemies, isDay, isTouch, knight, lines, title } = options;
         const ground = game.height - GROUND_HEIGHT;
         const gap = Math.min(ENEMIES.gap, ENEMIES.width / enemies.length);
+        const zoom = isTouch ? TOUCH_ZOOM : 1;
 
         this.create(0, 0, 'background');
         game.add.tileSprite(0, ground, game.width, GROUND_HEIGHT, 'grass', null, this);
@@ -53,10 +60,11 @@ class TitleScreen extends Phaser.Group {
         const titleText = this.addText(MOON.x, MOON.y, title, 104, INK);
         titleText.scale.set(Math.min(1, MOON.width / titleText.width));
         lines.forEach((line, i) => this.addText(MOON.x, MOON.y + 80 + i * 40, line, 30, INK));
-        this.addText(MOON.x, MOON.y + 225, `Click or press Enter to ${action}`, 46, isDay ? INK : PAPER);
+        this.addText(MOON.x, MOON.y + 225, `${isTouch ? 'Tap' : 'Click or press Enter'} to ${action}`, 46 * zoom,
+            isDay ? INK : PAPER);
 
-        this.addLevel(options);
-        this.addControls(controls, ground + 76);
+        this.addLevel(options, zoom);
+        this.addControls(controls, ground + 76, zoom);
     }
 
     private addCharacter(x: number, ground: number, key: string, frame: number): Phaser.Sprite {
@@ -65,7 +73,7 @@ class TitleScreen extends Phaser.Group {
         return sprite;
     }
 
-    private addControls(controls: [string[], string][], y: number): void {
+    private addControls(controls: [string[], string][], y: number, zoom: number): void {
         const row = this.game.add.group(this);
         let x = 0;
 
@@ -76,20 +84,23 @@ class TitleScreen extends Phaser.Group {
             x += text.width + 50;
         });
 
-        row.position.set(Math.round((this.game.width - x + 50) / 2), y);
+        row.position.set(Math.round((this.game.width - (x - 50) * zoom) / 2), y);
+        row.scale.set(zoom);
     }
 
-    private addLevel({ level, onNext, onPrevious }: TitleScreenOptions): void {
+    private addLevel({ isTouch, level, onNext, onPrevious }: TitleScreenOptions, zoom: number): void {
         const row = this.game.add.group(this);
-        row.position.set(MOON.x, MOON.y - 90);
+        const hitArea = isTouch ? TOUCH_AREA : undefined;
+        row.position.set(MOON.x, MOON.y - 60 - 30 * zoom);
+        row.scale.set(zoom);
 
         const side = this.addText(0, 0, `Level ${level}`, 34, INK, row).width / 2 + 14;
 
         if (onPrevious) {
-            addKeyCap(row, -side - KEY_SIZE, 'left', onPrevious);
+            addKeyCap(row, -side - KEY_SIZE, 'left', onPrevious, hitArea);
         }
         if (onNext) {
-            addKeyCap(row, side, 'right', onNext);
+            addKeyCap(row, side, 'right', onNext, hitArea);
         }
     }
 

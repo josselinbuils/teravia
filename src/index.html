@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Teravia</title>
     <style>
         @font-face {
@@ -9,14 +10,115 @@
             src: url('assets/fonts/new-rocker.woff2');
         }
 
+        * {
+            touch-action: none;
+        }
+
         body {
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
             background: #1a1d1e;
             margin: 0;
             overflow: hidden;
+            overscroll-behavior: none;
+            user-select: none;
         }
 
         #content {
             height: 100vh;
+            /* Without the bars of a phone */
+            height: 100dvh;
+        }
+
+        #touch-controls {
+            --edge: 10px;
+            /* Half the height of the game when it is as wide as the screen */
+            --half-game: 28.13vw;
+            /* Away from the rounded corners */
+            --margin: 14px;
+            --size: clamp(56px, 14vmin, 84px);
+            bottom: 0;
+            left: 0;
+            pointer-events: none;
+            position: fixed;
+            right: 0;
+            top: 0;
+        }
+
+        #touch-controls > div {
+            display: flex;
+            position: absolute;
+        }
+
+        #touch-controls > .run, #touch-controls > .act {
+            /* In the middle of the area under the game, or at the bottom of the screen without such an area */
+            bottom: calc(max(env(safe-area-inset-bottom), var(--margin), 25% - var(--half-game) / 2 - var(--size) / 2)
+                - var(--edge));
+            visibility: hidden;
+        }
+
+        #touch-controls.playing > .run, #touch-controls.playing > .act {
+            visibility: visible;
+        }
+
+        #touch-controls > .run {
+            left: calc(max(env(safe-area-inset-left), var(--margin)) - var(--edge));
+        }
+
+        #touch-controls > .act, #touch-controls > .tools {
+            right: calc(max(env(safe-area-inset-right), var(--margin)) - var(--edge));
+        }
+
+        #touch-controls > .tools {
+            --edge: 4px;
+            --size: 48px;
+            flex-direction: column;
+            top: calc(max(env(safe-area-inset-top), var(--margin), 50% - var(--half-game) - var(--size) - var(--margin))
+                - var(--edge));
+        }
+
+        @media (orientation: portrait) {
+            #touch-controls > .tools {
+                flex-direction: row;
+            }
+        }
+
+        /* The edge also feels the finger */
+        #touch-controls button {
+            background: none;
+            border: 0;
+            margin: 0;
+            padding: var(--edge);
+            pointer-events: auto;
+        }
+
+        #touch-controls svg {
+            background: #f3e6c8;
+            border-radius: 18%;
+            box-shadow: 0 5px #9c8a63;
+            display: block;
+            fill: #1a1d1e;
+            height: var(--size);
+            opacity: 0.6;
+            pointer-events: none;
+            width: var(--size);
+        }
+
+        #touch-controls .held svg {
+            box-shadow: 0 1px #9c8a63;
+            opacity: 0.9;
+            transform: translateY(4px);
+        }
+
+        #touch-controls path {
+            fill: none;
+            stroke: #1a1d1e;
+            stroke-width: 3;
+        }
+
+        .muted .waves, body:not(.muted) .cross {
+            display: none;
         }
     </style>
 </head>

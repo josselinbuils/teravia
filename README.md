@@ -19,6 +19,8 @@ time in each of them.
 - Enter: start, try again
 - Left / Right on the title screen: another level, among those already open
 
+On a touch screen, buttons play the same keys: run under the left thumb, hit and jump under the right one.
+
 ![Preview](https://raw.githubusercontent.com/josselinbuils/teravia/master/teravia.jpg)
 
 ## Credits

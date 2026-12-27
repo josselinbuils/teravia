@@ -13,6 +13,7 @@ import { SoundButton } from './soundButton';
 import { load, save } from './storage';
 import { FONT, INK, loadFont, PAPER } from './text';
 import { TitleScreen, TitleScreenOptions } from './titleScreen';
+import { TouchControls } from './touchControls';
 import { Zombie } from './zombie';
 
 const WIDTH = 1365;
@@ -24,14 +25,16 @@ const CAMERA_TOP = 230;
 const CAMERA_BOTTOM = 346;
 // For a crate, or for the cat under the feet of the knight
 const LONG_REACH = 110;
+// In milliseconds, for the fingers that were still playing when the title screen came
+const TAP_DELAY = 500;
 
 /** Keys, see addKeyCap(), and what they do. */
-const CONTROLS: [string[], string][] = [
+const MOVES: [string[], string][] = [
     [['left', 'right'], 'run'],
-    [['up'], 'jump, twice to go higher'],
-    [['Space'], 'hit'],
-    [['F'], 'full screen']
+    [['up'], 'jump, twice to go higher']
 ];
+const CONTROLS: [string[], string][] = [...MOVES, [['Space'], 'hit'], [['F'], 'full screen']];
+const TOUCH_CONTROLS: [string[], string][] = [...MOVES, [['hit'], 'hit']];
 
 /** Each kind of enemy with its picture at the top of the screen, at the right of a number. */
 const COUNTERS = [
@@ -65,6 +68,10 @@ class Teravia {
     private soundButton: SoundButton;
     private startTime: number;
     private titleScreen: TitleScreen;
+    private titleScreenOptions: Partial<TitleScreenOptions>;
+    /** When it came. */
+    private titleScreenTime: number;
+    private touchControls: TouchControls;
 
     constructor() {
         this.game = new Phaser.Game(WIDTH, HEIGHT, Phaser.AUTO, 'content', this);
@@ -75,8 +82,8 @@ class Teravia {
 
         this.game.scale.scaleMode = Phaser.ScaleManager.SHOW_ALL;
         this.game.scale.fullScreenScaleMode = Phaser.ScaleManager.SHOW_ALL;
-        // Like the sky, around the game when the screen is not as wide or as high
-        this.game.scale.onFullScreenInit.add((scale, { targetElement }) => targetElement.style.background = INK);
+        // With the buttons of the touch screens
+        this.game.scale.fullScreenTarget = <any> document.documentElement;
         this.game.scale.pageAlignHorizontally = true;
         this.game.scale.pageAlignVertically = true;
         // The title screen pauses the game, which then fits the window at this pace only
@@ -145,7 +152,8 @@ class Teravia {
             if (this.game.scale.isFullScreen) {
                 this.game.scale.stopFullScreen();
             } else {
-                this.game.scale.startFullScreen();
+                // Phaser would wait for a click after a touch
+                this.game.scale.startFullScreen(undefined, false);
             }
         }, this);
 
@@ -176,7 +184,11 @@ class Teravia {
         this.game.input.onDown.add((pointer: Phaser.Pointer) => {
             // The buttons are the only targets
             if (!pointer.targetObject) {
-                this.start();
+                if (pointer.isMouse) {
+                    this.start();
+                } else {
+                    this.tap();
+                }
             }
         }, this);
 
@@ -216,6 +228,14 @@ class Teravia {
         }
         this.soundButton.setDark(isDay);
 
+        if (!this.touchControls) {
+            this.touchControls = new TouchControls(this.game, {
+                onChange: () => this.onTouchChange(),
+                onTap: () => this.tap()
+            });
+            this.onTouchChange();
+        }
+
         if (!this.introShown) {
             this.introShown = true;
             this.showIntro();
@@ -225,6 +245,11 @@ class Teravia {
     update(): void {
         let cursors = this.cursors,
             player = this.player;
+
+        // The knight dies just before this step, whose title screen is already there
+        if (!this.titleScreen) {
+            this.touchControls.update();
+        }
 
         this.clock.text = `${this.getSeconds()} s`;
 
@@ -324,6 +349,15 @@ class Teravia {
         this.showTitleScreen({ action: 'try again', lines: [], title: 'You died' });
     }
 
+    private onTouchChange(): void {
+        // The buttons for the fingers have a larger one
+        this.soundButton.visible = !this.touchControls.isActive;
+
+        if (this.titleScreen) {
+            this.showTitleScreen(this.titleScreenOptions);
+        }
+    }
+
     /** Keeps the knight and a cat side by side. What a wall refuses to one goes to the other. */
     private separate(enemy: Enemy): void {
         const cat = enemy.body;
@@ -345,7 +379,6 @@ class Teravia {
 
         this.showTitleScreen({
             action: 'start',
-            controls: CONTROLS,
             lines: [`Kill ${victims} and get out`, ...(best ? [`Best: ${best} s`] : [])],
             title: 'Teravia'
         });
@@ -356,19 +389,26 @@ class Teravia {
             this.titleScreen.destroy();
         }
 
+        const isTouch = this.touchControls.isActive;
+
         this.titleScreen = new TitleScreen(this.game, <TitleScreenOptions> {
-            controls: [],
+            // Before a level only, not after
+            controls: this.isLevelReady ? (isTouch ? TOUCH_CONTROLS : CONTROLS) : [],
             enemies: this.enemies.children,
             isDay: Level.setting.isDay,
+            isTouch,
             knight: this.player.alive ? 'idle' : 'dead',
             level: this.levelNumber,
             onNext: this.isOpen(this.levelNumber + 1) && (() => this.chooseLevel(1)),
             onPrevious: this.isOpen(this.levelNumber - 1) && (() => this.chooseLevel(-1)),
             ...options
         });
+        this.titleScreenOptions = options;
+        this.titleScreenTime = Date.now();
         // Above the title screen
         this.game.stage.addChild(this.soundButton);
         this.game.paused = true;
+        this.touchControls.setPlaying(false);
     }
 
     /** Closes the title screen. */
@@ -398,6 +438,13 @@ class Teravia {
         this.updateObjective();
 
         return cats.length + crates.length > 0;
+    }
+
+    /** Starts with a finger. */
+    private tap(): void {
+        if (Date.now() - this.titleScreenTime > TAP_DELAY) {
+            this.start();
+        }
     }
 
     private updateObjective(): void {
