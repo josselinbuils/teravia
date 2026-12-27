@@ -17,8 +17,8 @@ time in each of them.
 - M: sound off and on
 - F: full screen
 - Escape: pause
-- H on the title screens: back to the one of the start of the level
-- Enter: start, try again
+- H during a pause or at the end of a level: back to its title screen
+- Any other key: start, try again, go on
 - Left / Right on the title screen: another level, among those already open
 
 On a touch screen, buttons play the same keys: run under the left thumb, hit and jump under the right one.

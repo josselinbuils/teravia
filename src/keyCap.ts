@@ -2,7 +2,14 @@ import 'pixi';
 import 'p2';
 import * as Phaser from 'phaser-ce';
 
-import { FONT, INK } from './text';
+import { FONT, INK, PAPER } from './text';
+
+export interface Control {
+    action: string;
+    /** Names of keys, see addKeyCap(). */
+    keys: string[];
+    onClick?: () => void;
+}
 
 /** Height, and width of an arrow. */
 const KEY_SIZE = 44;
@@ -18,6 +25,28 @@ const SHAPES = {
     right: [9, 0, -7, -10, -7, 10],
     up: [0, -9, -10, 7, 10, 7]
 };
+
+/** Draws keys and what they do in a row centered on a point. Returns its width. */
+function addControls(group: Phaser.Group, controls: Control[], centerX: number, y: number, zoom: number): number {
+    const row = group.game.add.group(group);
+    let x = 0;
+
+    controls.forEach(({ action, keys, onClick }) => {
+        // From the key, with its text
+        const area = new Phaser.Rectangle(-16, -40, 0, 80);
+        const left = x;
+        keys.forEach(key => x += addKeyCap(row, x, key, onClick, area) + 6);
+        const text = group.game.add.text(x + 6, 0, action, { fill: PAPER, font: `28px ${FONT}` }, row);
+        text.anchor.set(0, 0.5);
+        x += text.width + 50;
+        area.width = x - left - 18;
+    });
+
+    const width = (x - 50) * zoom;
+    row.position.set(Math.round(centerX - width / 2), y);
+    row.scale.set(zoom);
+    return width;
+}
 
 /** Draws a key, a name of SHAPES or a text, centered on y = 0. Returns its width. */
 function addKeyCap(
@@ -58,4 +87,4 @@ function makeClickable(graphics: Phaser.Graphics, onClick: () => void): void {
     graphics.events.onInputDown.add(onClick);
 }
 
-export { addKeyCap, KEY_SIZE, makeClickable, SHAPES };
+export { addControls, addKeyCap, KEY_SIZE, makeClickable, SHAPES };

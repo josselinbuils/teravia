@@ -4,16 +4,18 @@ import * as Phaser from 'phaser-ce';
 
 import { BigCat } from './bigCat';
 import { Cat } from './cat';
+import { Control } from './keyCap';
 import { Knight } from './knight';
 import { Level } from './level';
 import { getLevel } from './levels';
+import { PauseDialog } from './pauseDialog';
 import { Player } from './player';
 import { Enemy } from './enemy';
 import { getSetting } from './settings';
 import { SoundButton } from './soundButton';
 import { load, save } from './storage';
 import { FONT, INK, loadFont, PAPER } from './text';
-import { TitleScreen, TitleScreenOptions } from './titleScreen';
+import { TitleScreen, TitleScreenOptions, TOUCH_ZOOM } from './titleScreen';
 import { TouchControls } from './touchControls';
 
 const WIDTH = 1365;
@@ -25,18 +27,20 @@ const CAMERA_TOP = 230;
 const CAMERA_BOTTOM = 346;
 // For a crate, or for the cat under the feet of the knight
 const LONG_REACH = 110;
-// In milliseconds, for the fingers that were still playing when the title screen came
+// In milliseconds, for the fingers and the keys that were still playing when the title screen came
 const TAP_DELAY = 500;
 
-/** Keys, see addKeyCap(), and what they do. */
-const MOVES: [string[], string][] = [
-    [['left', 'right'], 'run'],
-    [['up'], 'jump, twice to go higher']
+const MOVES: Control[] = [
+    { action: 'run', keys: ['left', 'right'] },
+    { action: 'jump, twice to go higher', keys: ['up'] }
 ];
-const CONTROLS: [string[], string][] = [
-    ...MOVES, [['Space'], 'hit'], [['Esc'], 'pause'], [['F'], 'full screen']
+const CONTROLS: Control[] = [
+    ...MOVES,
+    { action: 'hit', keys: ['Space'] },
+    { action: 'pause', keys: ['Esc'] },
+    { action: 'full screen', keys: ['F'] }
 ];
-const TOUCH_CONTROLS: [string[], string][] = [...MOVES, [['hit'], 'hit']];
+const TOUCH_CONTROLS: Control[] = [...MOVES, { action: 'hit', keys: ['hit'] }];
 
 /** Each kind of enemy with its picture at the top of the screen, at the right of a number. */
 const COUNTERS = [
@@ -48,6 +52,11 @@ const COUNTER_WIDTH = 95;
 /** Apart from the times of a former level 2, which some browsers still keep. */
 function getBestTimeKey(level: number): string {
     return `teravia-best-time-${level === 1 ? level : `generated-${level}`}`;
+}
+
+/** Any key, without the ones of the browser nor the ones that do something else on the title screens. */
+function isStartKey({ altKey, ctrlKey, key, metaKey, repeat }: KeyboardEvent): boolean {
+    return /^([^fhm]|Enter|ArrowUp|ArrowDown)$/i.test(key) && !altKey && !ctrlKey && !metaKey && !repeat;
 }
 
 class Teravia {
@@ -62,7 +71,7 @@ class Teravia {
     private isLevelReady: boolean;
     private isPaused = false;
     private level: Level;
-    /** The one that Enter starts. */
+    /** The one that a key starts. */
     private levelNumber = this.getLastLevel();
     private loadingBar: Phaser.Graphics;
     /** One for each of COUNTERS. */
@@ -70,7 +79,8 @@ class Teravia {
     private player: Player;
     private soundButton: SoundButton;
     private startTime: number;
-    private titleScreen: TitleScreen;
+    /** Or the dialog of the pause. */
+    private titleScreen: Phaser.Group;
     private titleScreenOptions: Partial<TitleScreenOptions>;
     /** When it came. */
     private titleScreenTime: number;
@@ -195,8 +205,13 @@ class Teravia {
         this.cursors.left.onDown.add(({ event }) => !event.repeat && this.chooseLevel(-1));
         this.cursors.right.onDown.add(({ event }) => !event.repeat && this.chooseLevel(1));
 
-        let enterKey = this.game.input.keyboard.addKey(Phaser.Keyboard.ENTER);
-        enterKey.onDown.add(this.start, this);
+        this.game.input.keyboard.addCallbacks(this, (event: KeyboardEvent) => {
+            if (isStartKey(event)) {
+                // Some browsers open a search with a letter or a sign
+                event.preventDefault();
+                this.tap();
+            }
+        });
         this.game.input.onDown.add((pointer: Phaser.Pointer) => {
             // The buttons are the only targets
             if (!pointer.targetObject) {
@@ -378,11 +393,11 @@ class Teravia {
         }
     }
 
-    /** Until a click, Enter or Escape. */
+    /** Until a click or a key. */
     private pause(): void {
         if (!this.titleScreen && this.player.alive) {
             this.isPaused = true;
-            this.showTitleScreen({ action: 'continue', lines: [], title: 'Pause' });
+            this.showTitleScreen();
         }
     }
 
@@ -411,25 +426,28 @@ class Teravia {
         });
     }
 
-    private showTitleScreen(options: Partial<TitleScreenOptions>): void {
+    /** During a pause, a dialog without options takes its place. */
+    private showTitleScreen(options?: Partial<TitleScreenOptions>): void {
         if (this.titleScreen) {
             this.titleScreen.destroy();
         }
 
         const isTouch = this.touchControls.isActive;
-        const canStep = (step: -1 | 1) => !this.isPaused && this.isOpen(this.levelNumber + step);
+        const home = { action: 'home', keys: [isTouch ? 'home' : 'H'], onClick: () => this.chooseLevel(0) };
 
-        this.titleScreen = new TitleScreen(this.game, <TitleScreenOptions> {
-            controls: isTouch ? TOUCH_CONTROLS : CONTROLS,
+        this.titleScreen = this.isPaused ? new PauseDialog(this.game, [
+            { action: 'continue', keys: [isTouch ? 'right' : 'Esc'], onClick: () => this.start() },
+            home
+        ], isTouch ? TOUCH_ZOOM : 1) : new TitleScreen(this.game, <TitleScreenOptions> {
+            // Before a level, then the way back there
+            controls: this.isLevelReady ? (isTouch ? TOUCH_CONTROLS : CONTROLS) : [home],
             enemies: this.enemies.children,
             isDay: Level.setting.isDay,
             isTouch,
             knight: this.player.alive ? 'idle' : 'dead',
             level: this.levelNumber,
-            // The first screen of a level is the home
-            onHome: (this.isPaused || !this.isLevelReady) && (() => this.chooseLevel(0)),
-            onNext: canStep(1) && (() => this.chooseLevel(1)),
-            onPrevious: canStep(-1) && (() => this.chooseLevel(-1)),
+            onNext: this.isOpen(this.levelNumber + 1) && (() => this.chooseLevel(1)),
+            onPrevious: this.isOpen(this.levelNumber - 1) && (() => this.chooseLevel(-1)),
             ...options
         });
         this.titleScreenOptions = options;
@@ -470,7 +488,7 @@ class Teravia {
         return cats.length + crates.length > 0;
     }
 
-    /** Starts with a finger. */
+    /** Starts with a finger or a key. */
     private tap(): void {
         if (Date.now() - this.titleScreenTime > TAP_DELAY) {
             this.start();
