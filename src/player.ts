@@ -57,6 +57,7 @@ class Player extends Phaser.Sprite {
             y: 25,
             width: 150,
             height: 15,
+            border: 3,
             fixedToCamera: true
         });
 

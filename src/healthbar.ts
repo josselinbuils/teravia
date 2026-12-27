@@ -1,5 +1,7 @@
 // From https://github.com/bmarwane/phaser.healthbar
 
+import { INK } from './text';
+
 class HealthBar {
     private barSprite: Phaser.Sprite;
     private bgSprite: Phaser.Sprite;
@@ -50,11 +52,12 @@ class HealthBar {
     }
 
     private drawBackground() {
-        let bmd = this.game.add.bitmapData(this.config.width, this.config.height);
-        bmd.ctx.fillStyle = this.config.bg.color;
-        bmd.ctx.beginPath();
-        bmd.ctx.rect(0, 0, this.config.width, this.config.height);
-        bmd.ctx.fill();
+        const { bg, border, height, width } = this.config;
+        let bmd = this.game.add.bitmapData(width + 2 * border, height + 2 * border);
+        bmd.ctx.fillStyle = INK;
+        bmd.ctx.fillRect(0, 0, bmd.width, bmd.height);
+        bmd.ctx.fillStyle = bg.color;
+        bmd.ctx.fillRect(border, border, width, height);
 
         this.bgSprite = this.game.add.sprite(this.x, this.y, bmd);
         this.bgSprite.anchor.set(0.5);
@@ -67,13 +70,13 @@ class HealthBar {
         bmd.ctx.rect(0, 0, this.config.width, this.config.height);
         bmd.ctx.fill();
 
-        this.barSprite = this.game.add.sprite(this.x - this.bgSprite.width / 2, this.y, bmd);
+        this.barSprite = this.game.add.sprite(this.x - this.config.width / 2, this.y, bmd);
         this.barSprite.anchor.y = 0.5;
     }
 
     private static getColor(value: number) {
         let hue = (value * 90).toString(10);
-        return 'hsl(' + hue + ', 100%, 50%)';
+        return 'hsl(' + hue + ', 85%, 43%)';
     }
 
     private mergeObjetcs(targetObj: object, newObj: object) {
@@ -93,6 +96,7 @@ class HealthBar {
             height: 7,
             x: 0,
             y: 0,
+            border: 1,
             bg: {
                 color: '#651828'
             },
