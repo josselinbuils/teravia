@@ -19,7 +19,9 @@ class Level {
     /** Whose pictures are loaded. */
     static setting: Setting;
 
+    private background: Phaser.TileSprite;
     private crateDebris: Phaser.Particles.Arcade.Emitter;
+    private deco: Phaser.TilemapLayer;
     private music: Phaser.Sound;
 
     static loadAssets(game: Phaser.Game) {
@@ -51,8 +53,8 @@ class Level {
 
         this.playMusic();
 
-        let background = game.add.tileSprite(0, 0, WIDTH, HEIGHT, 'background');
-        background.fixedToCamera = true;
+        this.background = game.add.tileSprite(0, 0, WIDTH, HEIGHT, 'background');
+        this.background.fixedToCamera = true;
 
         if (generatedMap) {
             // With the same tilesets
@@ -82,8 +84,8 @@ class Level {
 
         map.setCollisionBetween(1, 16, true, 'ground');
 
-        let deco = map.createLayer('deco');
-        deco.alpha = 0.5;
+        this.deco = map.createLayer('deco');
+        this.deco.alpha = 0.5;
 
         this.crateDebris = game.add.emitter(0, 0, 20);
         this.crateDebris.makeParticles('Crate');
@@ -95,6 +97,12 @@ class Level {
         this.crateDebris.position.set(crate.centerX, crate.centerY);
         this.crateDebris.explode(1000, 10);
         crate.kill();
+    }
+
+    /** To call when the shape of the screen changes. */
+    place(): void {
+        this.background.cameraOffset.x = (this.game.width - WIDTH) / 2;
+        [this.ground, this.deco].forEach(layer => layer.resize(this.game.width, HEIGHT));
     }
 
     /**

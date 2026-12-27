@@ -26,8 +26,8 @@ const SHAPES = {
     up: [0, -9, -10, 7, 10, 7]
 };
 
-/** Draws keys and what they do in a row centered on a point. Returns its width. */
-function addControls(group: Phaser.Group, controls: Control[], centerX: number, y: number, zoom: number): number {
+/** Draws keys and what they do in a row centered on a point, smaller when it has to. Returns its width. */
+function addControls(group: Phaser.Group, controls: Control[], centerX: number, y: number, maxZoom: number): number {
     const row = group.game.add.group(group);
     let x = 0;
 
@@ -42,6 +42,7 @@ function addControls(group: Phaser.Group, controls: Control[], centerX: number, 
         area.width = x - left - 18;
     });
 
+    const zoom = Math.min(maxZoom, (group.game.width - 40) / (x - 50));
     const width = (x - 50) * zoom;
     row.position.set(Math.round(centerX - width / 2), y);
     row.scale.set(zoom);

@@ -16,16 +16,20 @@ import { getSetting } from './settings';
 import { SoundButton } from './soundButton';
 import { load, save } from './storage';
 import { FONT, INK, loadFont, PAPER } from './text';
-import { TitleScreen, TitleScreenOptions, TOUCH_ZOOM } from './titleScreen';
+import { getZoom, TitleScreen, TitleScreenOptions } from './titleScreen';
 import { TouchControls } from './touchControls';
 
-const WIDTH = 1365;
 const HEIGHT = 768;
+// A square is larger on an upright phone
+const WIDTH = { landscape: 1365, portrait: HEIGHT };
+const PORTRAIT = matchMedia('(orientation: portrait)');
 // More pixels than the longest fall crosses in a frame, or it would go through the ground
 const TILE_BIAS = 48;
 // Heights on the screen between which the head of the knight moves without the camera
 const CAMERA_TOP = 230;
 const CAMERA_BOTTOM = 346;
+// Of the width of a square, for the knight to see the cats that see it
+const CAMERA_LEFT = 0.35;
 // For a crate, or for the cat under the feet of the knight
 const LONG_REACH = 110;
 // In milliseconds, for the fingers and the keys that were still playing when the title screen came
@@ -53,6 +57,10 @@ const COUNTER_WIDTH = 95;
 /** Apart from the times of a former level 2, which some browsers still keep. */
 function getBestTimeKey(level: number): string {
     return `teravia-best-time-${level === 1 ? level : `generated-${level}`}`;
+}
+
+function getWidth(): number {
+    return PORTRAIT.matches ? WIDTH.portrait : WIDTH.landscape;
 }
 
 /** Any key, without the ones of the browser nor the ones that do something else on the title screens. */
@@ -88,7 +96,7 @@ class Teravia {
     private touchControls: TouchControls;
 
     constructor() {
-        this.game = new Phaser.Game(WIDTH, HEIGHT, Phaser.AUTO, 'content', this);
+        this.game = new Phaser.Game(getWidth(), HEIGHT, Phaser.AUTO, 'content', this);
     }
 
     init(): void {
@@ -102,10 +110,13 @@ class Teravia {
         this.game.scale.pageAlignVertically = true;
         // The title screen pauses the game, which then fits the window at this pace only
         this.game.scale.trackParentInterval = 100;
+
+        // Safari 13 does not have addEventListener() here
+        PORTRAIT.addListener(() => this.turn());
     }
 
     preload(): void {
-        this.loadingBar = this.game.add.graphics(WIDTH / 2 - 150, HEIGHT / 2);
+        this.loadingBar = this.game.add.graphics(this.game.width / 2 - 150, HEIGHT / 2);
         this.loadingBar.beginFill(0xf3e6c8);
         this.loadingBar.drawRect(0, 0, 300, 6);
 
@@ -154,9 +165,7 @@ class Teravia {
         this.player.onDying.addOnce(this.die, this);
         this.player.events.onKilled.addOnce(this.lose, this);
 
-        const { camera } = this.game;
-        camera.follow(this.player);
-        camera.deadzone = new Phaser.Rectangle(camera.view.halfWidth, CAMERA_TOP, 0, CAMERA_BOTTOM - CAMERA_TOP);
+        this.game.camera.follow(this.player);
 
         this.game.physics.arcade.gravity.y = 3000;
 
@@ -243,7 +252,7 @@ class Teravia {
         this.updateObjective();
 
         // At the left of the sound button
-        this.clock = this.game.add.text(WIDTH - 135, 36, '', textStyle);
+        this.clock = this.game.add.text(0, 36, '', textStyle);
         this.clock.anchor.set(1, 0.5);
         this.clock.fixedToCamera = true;
         this.startTime = this.game.time.events.ms;
@@ -260,6 +269,7 @@ class Teravia {
             this.soundButton = new SoundButton(this.game);
         }
         this.soundButton.setDark(isDay);
+        this.placeForScreen();
 
         if (!this.touchControls) {
             this.touchControls = new TouchControls(this.game, {
@@ -409,6 +419,17 @@ class Teravia {
         }
     }
 
+    /** Puts what depends on the width of the screen. */
+    private placeForScreen(): void {
+        const { camera, width } = this.game;
+        const left = width * (PORTRAIT.matches ? CAMERA_LEFT : 0.5);
+
+        camera.deadzone = new Phaser.Rectangle(left, CAMERA_TOP, 0, CAMERA_BOTTOM - CAMERA_TOP);
+        this.clock.cameraOffset.x = width - 135;
+        this.level.place();
+        this.soundButton.place();
+    }
+
     /** Keeps the knight and a cat side by side. What a wall refuses to one goes to the other. */
     private separate(enemy: Enemy): void {
         const cat = enemy.body;
@@ -446,7 +467,7 @@ class Teravia {
         this.titleScreen = this.isPaused ? new PauseDialog(this.game, [
             { action: 'continue', keys: [isTouch ? 'right' : 'Esc'], onClick: () => this.start() },
             home
-        ], isTouch ? TOUCH_ZOOM : 1) : new TitleScreen(this.game, <TitleScreenOptions> {
+        ], getZoom(this.game, isTouch)) : new TitleScreen(this.game, <TitleScreenOptions> {
             // Before a level, then the way back there
             controls: this.isLevelReady ? (isTouch ? TOUCH_CONTROLS : CONTROLS) : [home],
             enemies: this.enemies.children,
@@ -500,6 +521,22 @@ class Teravia {
     private tap(): void {
         if (Date.now() - this.titleScreenTime > TAP_DELAY) {
             this.start();
+        }
+    }
+
+    /** When the phone or the window changes its shape. */
+    private turn(): void {
+        this.game.scale.setGameSize(getWidth(), HEIGHT);
+
+        // Nothing is there yet while the pictures are loading
+        if (this.soundButton) {
+            this.placeForScreen();
+            // Phaser does not do it during a pause, whose dialog leaves the game visible
+            this.game.stage.postUpdate();
+
+            if (this.titleScreen) {
+                this.showTitleScreen(this.titleScreenOptions);
+            }
         }
     }
 

@@ -16,7 +16,7 @@ class SoundButton extends Phaser.Group {
         // On the stage, so that the camera does not move it and that it outlives the level
         super(game, null, 'soundButton', true);
 
-        this.position.set(game.width - 110, 36);
+        this.place();
         addKeyCap(this, 46, 'M');
 
         this.speaker = game.add.graphics(0, 0, this);
@@ -27,6 +27,11 @@ class SoundButton extends Phaser.Group {
         game.onResume.add(this.applyChoice, this);
         this.applyChoice();
         this.draw();
+    }
+
+    /** To call when the shape of the screen changes. */
+    place(): void {
+        this.position.set(this.game.width - 110, 36);
     }
 
     /** Dark over a light sky. */

@@ -9,10 +9,9 @@ import { FONT, INK, PAPER } from './text';
 const GROUND_HEIGHT = 128;
 /** A red dusk. */
 const DEATH_TINT = 0xa04048;
-const MOON = { width: 330, x: 680, y: 275 };
-const ENEMIES = { gap: 72, right: 1282, width: 860 };
-// Of the texts, on a touch screen, which may be as small as the one of a phone held upright
-export const TOUCH_ZOOM = 1.5;
+const MOON = { width: 330, y: 275 };
+// From the right of the screen, in proportion to its width
+const ENEMIES = { gap: 72, right: 83, width: 0.63 };
 // Of an arrow, for a finger on that screen
 const TOUCH_AREA = new Phaser.Rectangle(-38, -80, 120, 120);
 
@@ -36,6 +35,11 @@ export interface TitleScreenOptions {
     title: string;
 }
 
+/** Of the texts. Touch screens may be as small as the one of a phone, on which a square game is larger. */
+function getZoom({ height, width }: Phaser.Game, isTouch: boolean): number {
+    return isTouch ? (width === height ? 1.2 : 1.5) : 1;
+}
+
 /** Shown over the paused game, with the enemies that are still alive. */
 class TitleScreen extends Phaser.Group {
 
@@ -47,30 +51,33 @@ class TitleScreen extends Phaser.Group {
         const ground = game.height - GROUND_HEIGHT;
         const isDead = knight === 'dead';
         const ink = isDead ? PAPER : INK;
-        const gap = Math.min(ENEMIES.gap, ENEMIES.width / enemies.length);
-        const zoom = isTouch ? TOUCH_ZOOM : 1;
+        const gap = Math.min(ENEMIES.gap, ENEMIES.width * game.width / enemies.length);
+        const x = game.width / 2;
+        const zoom = getZoom(game, isTouch);
+        const isSquare = game.width === game.height;
 
-        const background = this.create(0, 0, 'background');
+        const background = this.create(x, 0, 'background');
+        background.anchor.x = 0.5;
         const grass = game.add.tileSprite(0, ground, game.width, GROUND_HEIGHT, 'grass', null, this);
         if (isDead) {
             background.tint = grass.tint = DEATH_TINT;
         }
-        this.addCharacter(330, ground, `knight-${knight}`, isDead ? 9 : 0);
+        this.addCharacter(isSquare ? 96 : 330, ground, `knight-${knight}`, isDead ? 9 : 0);
 
         [...enemies.filter(({ alive }) => alive), ...enemies.filter(({ alive }) => !alive)].forEach((enemy, i) => {
-            const x = ENEMIES.right - (enemies.length - 1 - i) * gap;
+            const right = ENEMIES.right + (enemies.length - 1 - i) * gap;
             const key = `${enemy.texturePrefix}-${enemy.alive ? (isDead ? 'run' : 'walk') : 'dead'}`;
-            this.addCharacter(x, ground, key, enemy.alive ? i % 8 : 9).scale.x = -1;
+            this.addCharacter(game.width - right, ground, key, enemy.alive ? i % 8 : 9).scale.x = -1;
         });
 
-        const titleText = this.addText(MOON.x, MOON.y, title, 104, ink);
+        const titleText = this.addText(x, MOON.y, title, 104, ink);
         titleText.scale.set(Math.min(1, MOON.width / titleText.width));
-        lines.forEach((line, i) => this.addText(MOON.x, MOON.y + 80 + i * 40, line, 30, ink));
-        this.addText(MOON.x, MOON.y + 225, `${isTouch ? 'Tap' : 'Click or press any key'} to ${action}`, 46 * zoom,
+        lines.forEach((line, i) => this.addText(x, MOON.y + 80 + i * 40, line, 30, ink));
+        this.addText(x, MOON.y + 225, `${isTouch ? 'Tap' : 'Click or press any key'} to ${action}`, 46 * zoom,
             isDay && !isDead ? INK : PAPER);
 
         this.addLevel(options, zoom, ink);
-        addControls(this, controls, game.width / 2, ground + 76, zoom);
+        addControls(this, controls, x, ground + 76, zoom);
     }
 
     private addCharacter(x: number, ground: number, key: string, frame: number): Phaser.Sprite {
@@ -82,7 +89,7 @@ class TitleScreen extends Phaser.Group {
     private addLevel({ isTouch, level, onNext, onPrevious }: TitleScreenOptions, zoom: number, ink: string): void {
         const row = this.game.add.group(this);
         const hitArea = isTouch ? TOUCH_AREA : undefined;
-        row.position.set(MOON.x, MOON.y - 60 - 30 * zoom);
+        row.position.set(this.game.width / 2, MOON.y - 60 - 30 * zoom);
         row.scale.set(zoom);
 
         const side = this.addText(0, 0, `Level ${level}`, 34, ink, row).width / 2 + 14;
@@ -102,4 +109,4 @@ class TitleScreen extends Phaser.Group {
     }
 }
 
-export { TitleScreen };
+export { getZoom, TitleScreen };
