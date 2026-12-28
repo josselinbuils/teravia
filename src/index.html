@@ -82,17 +82,6 @@
                 - var(--edge));
         }
 
-        @media (orientation: portrait) {
-            #touch-controls {
-                /* A square */
-                --half-game: 50vw;
-            }
-
-            #touch-controls > .tools {
-                flex-direction: row-reverse;
-            }
-        }
-
         /* The edge also feels the finger */
         #touch-controls button {
             background: none;
@@ -124,6 +113,47 @@
             fill: none;
             stroke: #1a1d1e;
             stroke-width: 3;
+        }
+
+        @media (orientation: portrait) {
+            #touch-controls {
+                /* A square */
+                --half-game: 50vw;
+            }
+
+            #touch-controls > .tools {
+                flex-direction: row-reverse;
+            }
+        }
+
+        /* A phone, which the game fills */
+        @media (orientation: portrait) and (pointer: coarse) {
+            /* Without the notch, over which there is nothing to see */
+            #content {
+                height: calc(100vh - env(safe-area-inset-top));
+                height: calc(100dvh - env(safe-area-inset-top));
+                margin-top: env(safe-area-inset-top);
+            }
+
+            /* Four of them in the width */
+            #touch-controls {
+                --size: min(25vw - 22px, clamp(68px, 14vmin, 84px));
+            }
+
+            /* Over the ground */
+            #touch-controls > .run, #touch-controls > .act {
+                bottom: calc(max(env(safe-area-inset-bottom) + 6px, 26px) - var(--edge));
+            }
+
+            /* Under the counters */
+            #touch-controls > .tools {
+                --size: 44px;
+                top: calc(env(safe-area-inset-top) + max(42px, 8vw) - var(--edge));
+            }
+
+            #touch-controls svg {
+                opacity: 0.8;
+            }
         }
 
         .muted .waves, body:not(.muted) .cross {

@@ -4,10 +4,9 @@ import * as Phaser from 'phaser-ce';
 
 import { BigCat } from './bigCat';
 import { FIRST_OBJECT, LevelOptions } from './generateLevel';
+import { BACKGROUND, getScene, TILE_SIZE } from './screen';
 import { Setting } from './settings';
 
-const WIDTH = 1365;
-const HEIGHT = 768;
 const FIRST_MAP = 'tilemap';
 const GENERATED_MAP = 'generated-tilemap';
 const BONES = ['Bone (1)', 'Bone (2)', 'Bone (3)', 'Bone (4)'];
@@ -19,7 +18,9 @@ class Level {
     /** Whose pictures are loaded. */
     static setting: Setting;
 
-    private background: Phaser.TileSprite;
+    private background: Phaser.Image;
+    /** Of the background, under it. */
+    private reflection: Phaser.Image;
     private crateDebris: Phaser.Particles.Arcade.Emitter;
     private deco: Phaser.TilemapLayer;
     private music: Phaser.Sound;
@@ -40,6 +41,7 @@ class Level {
 
         game.load.image('background', `${folder}/BG_resize.png`);
         game.load.image('tileset', `${folder}/tiles/tileset.png`);
+        game.load.image('earth', `${folder}/tiles/Tile (5).png`);
         game.load.image('grass', `${folder}/tiles/Tile (2).png`);
         objects.forEach(([name]) => game.load.image(name, `${folder}/objects/${name}.png`));
         BigCat.loadPictures(game, folder);
@@ -53,8 +55,12 @@ class Level {
 
         this.playMusic();
 
-        this.background = game.add.tileSprite(0, 0, WIDTH, HEIGHT, 'background');
-        this.background.fixedToCamera = true;
+        game.stage.backgroundColor = Level.setting.windowColors.background;
+        [this.background, this.reflection] = [1, 2].map(() => {
+            const image = game.add.image(0, 0, 'background');
+            image.fixedToCamera = true;
+            return image;
+        });
 
         if (generatedMap) {
             // With the same tilesets
@@ -76,8 +82,10 @@ class Level {
         this.crates.setAll('body.immovable', true);
         this.crates.setAll('body.moves', false);
 
+        // Under the map, for an upright screen
+        game.add.tileSprite(0, map.heightInPixels, map.widthInPixels, 3 * TILE_SIZE, 'earth');
+
         this.ground = map.createLayer('ground');
-        this.ground.resizeWorld();
 
         game.physics.arcade.enable(this.ground);
         this.ground.body.friction.x = 1;
@@ -101,8 +109,21 @@ class Level {
 
     /** To call when the shape of the screen changes. */
     place(): void {
-        this.background.cameraOffset.x = (this.game.width - WIDTH) / 2;
-        [this.ground, this.deco].forEach(layer => layer.resize(this.game.width, HEIGHT));
+        const { height, physics, width, world } = this.game;
+        const { ground, scale, top } = getScene(this.game);
+        const { heightInPixels, widthInPixels } = this.ground.map;
+        const left = (width - BACKGROUND.width * scale) / 2;
+        const sky = height - BACKGROUND.height;
+
+        this.background.scale.set(scale, scale);
+        this.background.cameraOffset.set(left, top);
+        this.reflection.scale.set(scale, -scale);
+        this.reflection.cameraOffset.set(left, top + 2 * this.background.height);
+        [this.ground, this.deco].forEach(layer => layer.resize(width, height));
+
+        // The camera goes further than the knight and the cats
+        world.setBounds(0, -sky, widthInPixels, sky + heightInPixels + ground - TILE_SIZE);
+        physics.arcade.setBounds(0, 0, widthInPixels, heightInPixels);
     }
 
     /**
