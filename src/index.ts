@@ -581,6 +581,9 @@ class Teravia {
     }
 }
 
+// The portfolio gives it the keys: a game that loads behind another window must not take them
+(<any> window).PhaserGlobal = { stopFocus: true };
+
 const start = () => new Teravia();
 
 window.onload = () => loadFont().then(start, start);
