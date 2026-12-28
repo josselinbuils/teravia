@@ -12,7 +12,7 @@ import { getLevel } from './levels';
 import { PauseDialog } from './pauseDialog';
 import { Player } from './player';
 import { Enemy } from './enemy';
-import { getGameSize, getScene, isUpright } from './screen';
+import { getGameSize, isUpright } from './screen';
 import { getSetting } from './settings';
 import { SoundButton } from './soundButton';
 import { load, save } from './storage';
@@ -22,8 +22,9 @@ import { TouchControls } from './touchControls';
 
 // More pixels than the longest fall crosses in a frame, or it would go through the ground
 const TILE_BIAS = 48;
-// Where the head of the knight moves without the camera: from the top of the screen, from its bottom and from the ground
-const CAMERA = { bottom: 422, ground: 158, range: 350, top: 230 };
+// Heights on the screen between which the head of the knight moves without the camera
+const CAMERA_TOP = 230;
+const CAMERA_BOTTOM = 346;
 // Of the width of an upright screen, for the knight to see the cats that see it
 const CAMERA_LEFT = 0.35;
 // For a crate, or for the cat under the feet of the knight
@@ -422,10 +423,12 @@ class Teravia {
     /** Puts what depends on the shape of the screen. */
     private placeForScreen(): void {
         const { camera, height, stage, width } = this.game;
-        const bottom = height - Math.max(CAMERA.bottom, CAMERA.ground + getScene(this.game).ground);
-        const top = Math.max(CAMERA.top, bottom - CAMERA.range);
+        const left = width * (isUpright(this.game) ? CAMERA_LEFT : 0.5);
+        // High on an upright phone, to see the bottom of the pits above the buttons
+        const bottom = Math.max(CAMERA_BOTTOM, Math.round(0.34 * height));
+        const top = Math.max(CAMERA_TOP, bottom - 200);
 
-        camera.deadzone = new Phaser.Rectangle(width * (isUpright(this.game) ? CAMERA_LEFT : 0.5), top, 0, bottom - top);
+        camera.deadzone = new Phaser.Rectangle(left, top, 0, bottom - top);
         // The buttons for the fingers are lower on an upright phone
         this.clock.cameraOffset.x = width - (height > width && !this.soundButton.visible ? 20 : 135);
         this.level.place();
