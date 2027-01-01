@@ -105,7 +105,8 @@ class Teravia {
         // The title screen pauses the game, which then fits the window at this pace only
         this.game.scale.trackParentInterval = 100;
 
-        window.addEventListener('resize', () => this.resize());
+        // Also changes when the phone tells its notch. ResizeObserver is an unknown class
+        new (<any> window).ResizeObserver(() => this.resize()).observe(document.getElementById('content'));
     }
 
     preload(): void {
@@ -439,7 +440,7 @@ class Teravia {
         stage.updateTransform();
     }
 
-    /** When the phone turns, or when the bars of its browser come and go. */
+    /** When the phone turns, or when its notch or the bars of its browser come and go. */
     private resize(): void {
         const { height, width } = getGameSize();
 

@@ -135,6 +135,13 @@
                 margin-top: env(safe-area-inset-top);
             }
 
+            /* Phaser would center it in the whole screen, and round its size */
+            #content canvas {
+                height: 100% !important;
+                margin: 0 !important;
+                width: 100% !important;
+            }
+
             /* Four of them in the width */
             #touch-controls {
                 --size: min(25vw - 22px, clamp(68px, 14vmin, 84px));
